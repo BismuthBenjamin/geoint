@@ -1,0 +1,2358 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GeoBase — La référence des données géospatiales</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Bricolage+Grotesque:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #060a0f;
+  --surface: #0d1520;
+  --surface2: #131f30;
+  --surface3: #1a2840;
+  --border: #1e3352;
+  --border2: #253d60;
+  --accent: #0af0c0;
+  --accent2: #ff5c38;
+  --accent3: #f0c30a;
+  --accent4: #a78bfa;
+  --accent5: #38bdf8;
+  --text: #e2f0ff;
+  --muted: #6b8aac;
+  --muted2: #4a6282;
+  --tag-shp: #0af0c0;
+  --tag-lidar: #a78bfa;
+  --tag-sat: #ff5c38;
+  --tag-gov: #38bdf8;
+  --tag-dem: #f0c30a;
+  --tag-osm: #4ade80;
+  --tag-sar: #f472b6;
+  --tag-tbl: #fb923c;
+  --tag-wms: #67e8f9;
+  --tag-geo: #c084fc;
+  --tag-bat: #86efac;
+  --tag-clim: #93c5fd;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  line-height: 1.6;
+}
+
+/* GRID BACKGROUND */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(10,240,192,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(10,240,192,0.03) 1px, transparent 1px);
+  background-size: 60px 60px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* GLOW ORBS */
+body::after {
+  content: '';
+  position: fixed;
+  top: -200px;
+  left: -200px;
+  width: 700px;
+  height: 700px;
+  background: radial-gradient(circle, rgba(10,240,192,0.06) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ===================== HEADER ===================== */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  background: rgba(6,10,15,0.92);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 2.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 60px;
+  gap: 1rem;
+}
+
+.logo {
+  font-family: 'DM Mono', monospace;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  text-decoration: none;
+}
+
+.logo-bracket { color: var(--muted); }
+
+nav {
+  display: flex;
+  gap: 0.1rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+nav a {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.35rem 0.7rem;
+  border-radius: 4px;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+nav a:hover { color: var(--accent); background: rgba(10,240,192,0.07); }
+
+/* ===================== HERO ===================== */
+.hero {
+  position: relative;
+  z-index: 1;
+  padding: 6rem 2.5rem 4rem;
+  max-width: 1300px;
+  margin: 0 auto;
+  overflow: hidden;
+}
+
+.hero-glow {
+  position: absolute;
+  top: 50%;
+  right: -100px;
+  transform: translateY(-50%);
+  width: 600px;
+  height: 600px;
+  background: radial-gradient(circle, rgba(10,240,192,0.08) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.hero-eyebrow {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.hero-eyebrow::before {
+  content: '';
+  width: 32px;
+  height: 1px;
+  background: var(--accent);
+}
+
+h1 {
+  font-size: clamp(3rem, 7vw, 6.5rem);
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: -0.04em;
+  margin-bottom: 2rem;
+  max-width: 900px;
+}
+
+h1 .hl-green { color: var(--accent); }
+h1 .hl-orange { color: var(--accent2); }
+h1 .hl-yellow { color: var(--accent3); }
+
+.hero-sub {
+  font-size: 1.1rem;
+  color: var(--muted);
+  max-width: 680px;
+  line-height: 1.75;
+  margin-bottom: 3rem;
+}
+
+/* SEARCH */
+.search-wrap {
+  display: flex;
+  gap: 0.75rem;
+  max-width: 640px;
+  margin-bottom: 3.5rem;
+}
+
+.search-input {
+  flex: 1;
+  background: var(--surface);
+  border: 1.5px solid var(--border2);
+  border-radius: 10px;
+  padding: 0.9rem 1.4rem;
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  font-size: 0.85rem;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.search-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(10,240,192,0.1);
+}
+
+.search-input::placeholder { color: var(--muted2); }
+
+.search-btn {
+  background: var(--accent);
+  color: #060a0f;
+  border: none;
+  border-radius: 10px;
+  padding: 0.9rem 1.8rem;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.search-btn:hover {
+  background: #0de0b0;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 24px rgba(10,240,192,0.25);
+}
+
+/* STATS */
+.stats-row {
+  display: flex;
+  gap: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+  max-width: 720px;
+}
+
+.stat {
+  flex: 1;
+  padding: 1.2rem 1.5rem;
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.stat:last-child { border-right: none; }
+
+.stat-n {
+  font-family: 'DM Mono', monospace;
+  font-size: 1.8rem;
+  font-weight: 500;
+  color: var(--accent);
+  line-height: 1;
+}
+
+.stat-l {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--muted);
+}
+
+/* ===================== MAIN ===================== */
+main {
+  position: relative;
+  z-index: 1;
+  max-width: 1300px;
+  margin: 0 auto;
+  padding: 0 2.5rem 5rem;
+}
+
+/* LEGEND */
+.legend-wrap {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 2.5rem;
+  padding: 1.2rem 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.leg {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.leg-dot {
+  width: 8px; height: 8px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+/* FILTERS */
+.filter-row {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin-bottom: 3rem;
+}
+
+.fbtn {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 0.45rem 1rem;
+  border-radius: 100px;
+  border: 1.5px solid var(--border2);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.fbtn:hover { color: var(--text); border-color: var(--muted); }
+.fbtn.active { border-color: var(--accent); color: var(--accent); background: rgba(10,240,192,0.08); }
+
+/* ===================== ZONE HEADER ===================== */
+.zone-header {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  margin: 4rem 0 2rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.zone-icon {
+  font-size: 2.5rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.zone-title {
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.zone-sub {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: rgba(10,240,192,0.08);
+  border: 1px solid rgba(10,240,192,0.25);
+  padding: 0.3rem 0.9rem;
+  border-radius: 100px;
+}
+
+.zone-line {
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* ===================== CARDS ===================== */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 1.2rem;
+  margin-bottom: 1rem;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.5rem;
+  transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+  position: relative;
+  overflow: hidden;
+  animation: fadeUp 0.5s ease both;
+}
+
+.card::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--card-top, var(--accent));
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.card:hover {
+  transform: translateY(-3px);
+  border-color: var(--border2);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.5), 0 0 0 1px rgba(10,240,192,0.05);
+}
+
+.card:hover::after { opacity: 1; }
+
+.card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+  gap: 0.5rem;
+}
+
+.card-flag { font-size: 1.5rem; line-height: 1; flex-shrink: 0; }
+
+.tags { display: flex; gap: 0.3rem; flex-wrap: wrap; justify-content: flex-end; }
+
+.tag {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.58rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.18rem 0.55rem;
+  border-radius: 3px;
+  border: 1px solid;
+}
+
+.tag-shp  { color: var(--tag-shp);  border-color: rgba(10,240,192,0.4);  background: rgba(10,240,192,0.08); }
+.tag-lidar{ color: var(--tag-lidar);border-color: rgba(167,139,250,0.4); background: rgba(167,139,250,0.08);}
+.tag-sat  { color: var(--tag-sat);  border-color: rgba(255,92,56,0.4);   background: rgba(255,92,56,0.08); }
+.tag-gov  { color: var(--tag-gov);  border-color: rgba(56,189,248,0.4);  background: rgba(56,189,248,0.08); }
+.tag-dem  { color: var(--tag-dem);  border-color: rgba(240,195,10,0.4);  background: rgba(240,195,10,0.08); }
+.tag-osm  { color: var(--tag-osm);  border-color: rgba(74,222,128,0.4);  background: rgba(74,222,128,0.08); }
+.tag-sar  { color: var(--tag-sar);  border-color: rgba(244,114,182,0.4); background: rgba(244,114,182,0.08);}
+.tag-tbl  { color: var(--tag-tbl);  border-color: rgba(251,146,60,0.4);  background: rgba(251,146,60,0.08); }
+.tag-wms  { color: var(--tag-wms);  border-color: rgba(103,232,249,0.4); background: rgba(103,232,249,0.08);}
+.tag-bat  { color: var(--tag-bat);  border-color: rgba(134,239,172,0.4); background: rgba(134,239,172,0.08);}
+.tag-clim { color: var(--tag-clim); border-color: rgba(147,197,253,0.4); background: rgba(147,197,253,0.08);}
+
+.card-title {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin-bottom: 0.45rem;
+  color: var(--text);
+}
+
+.card-desc {
+  font-size: 0.82rem;
+  color: var(--muted);
+  line-height: 1.6;
+  margin-bottom: 1.1rem;
+}
+
+.links { display: flex; flex-direction: column; gap: 0.4rem; }
+
+.lnk {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  text-decoration: none;
+  padding: 0.55rem 0.85rem;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  transition: all 0.15s;
+  font-size: 0.79rem;
+}
+
+.lnk:hover {
+  border-color: var(--accent);
+  background: rgba(10,240,192,0.05);
+  transform: translateX(2px);
+}
+
+.lnk-icon { color: var(--accent); font-size: 0.8rem; flex-shrink: 0; }
+.lnk-label { flex: 1; color: var(--text); font-weight: 600; }
+.lnk-url {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.62rem;
+  color: var(--muted2);
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ===================== TUTO SECTION ===================== */
+#tutos { margin-top: 5rem; }
+
+.tuto-intro {
+  font-size: 0.95rem;
+  color: var(--muted);
+  max-width: 700px;
+  line-height: 1.75;
+  margin-bottom: 2.5rem;
+}
+
+.tuto-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 1.2rem;
+}
+
+.tuto-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  transition: transform 0.2s, box-shadow 0.2s;
+  animation: fadeUp 0.5s ease both;
+}
+
+.tuto-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+}
+
+.tuto-top {
+  padding: 1.3rem 1.5rem 1rem;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.tuto-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  flex-shrink: 0;
+}
+
+.tuto-title-wrap { flex: 1; }
+
+.tuto-format {
+  font-family: 'DM Mono', monospace;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.tuto-ext {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.68rem;
+  color: var(--muted2);
+  letter-spacing: 0.05em;
+}
+
+.tuto-body { padding: 1.2rem 1.5rem 1.5rem; }
+
+.tuto-section { margin-bottom: 1rem; }
+
+.tuto-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  margin-bottom: 0.35rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.tuto-label::before {
+  content: '';
+  width: 12px;
+  height: 1px;
+  background: var(--accent);
+}
+
+.tuto-text {
+  font-size: 0.82rem;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.tuto-use {
+  font-size: 0.8rem;
+  color: var(--text);
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--card-accent, var(--accent));
+  border-radius: 0 6px 6px 0;
+  padding: 0.6rem 0.9rem;
+  line-height: 1.55;
+}
+
+.tuto-pros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+
+.pro {
+  font-size: 0.72rem;
+  padding: 0.2rem 0.6rem;
+  background: rgba(10,240,192,0.07);
+  border: 1px solid rgba(10,240,192,0.2);
+  border-radius: 4px;
+  color: var(--accent);
+  font-family: 'DM Mono', monospace;
+}
+
+.con {
+  font-size: 0.72rem;
+  padding: 0.2rem 0.6rem;
+  background: rgba(255,92,56,0.07);
+  border: 1px solid rgba(255,92,56,0.2);
+  border-radius: 4px;
+  color: var(--accent2);
+  font-family: 'DM Mono', monospace;
+}
+
+/* SECTION DIVIDER WITH NUMBER */
+.section-num {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.65rem;
+  letter---spacing: 0.1em;
+  color: var(--muted2);
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  padding: 0.2rem 0.7rem;
+  border-radius: 4px;
+}
+
+/* FOOTER */
+footer {
+  position: relative;
+  z-index: 1;
+  border-top: 1px solid var(--border);
+  padding: 2.5rem 2.5rem;
+  max-width: 1300px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  flex-wrap: wrap;
+}
+
+.footer-logo {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.9rem;
+  color: var(--accent);
+}
+
+.footer-text { font-size: 0.78rem; color: var(--muted); }
+.footer-text a { color: var(--accent); text-decoration: none; }
+
+/* CARD HIDDEN */
+.card.hidden { display: none; }
+
+/* BACK TO TOP */
+.btt {
+  position: fixed;
+  bottom: 2rem;
+  right: 2rem;
+  z-index: 100;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  color: var(--accent);
+  font-family: 'DM Mono', monospace;
+  font-size: 0.75rem;
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.2s;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.btt.visible {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.btt:hover {
+  background: var(--accent);
+  color: #060a0f;
+}
+
+/* ANIMATIONS */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+  header { padding: 0 1.2rem; }
+  nav { display: none; }
+  .hero { padding: 4rem 1.2rem 2.5rem; }
+  main { padding: 0 1.2rem 3rem; }
+  .stats-row { flex-wrap: wrap; }
+  .stat { min-width: 50%; }
+  .grid { grid-template-columns: 1fr; }
+  .tuto-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- BACK TO TOP -->
+<a class="btt" href="#top" id="btt">↑ Haut</a>
+
+<!-- HEADER -->
+<header id="top">
+  <a class="logo" href="#top">
+    <span class="logo-bracket">[</span>GeoBase<span class="logo-bracket">]</span>
+  </a>
+  <nav>
+    <a href="#europe">Europe</a>
+    <a href="#france">France</a>
+    <a href="#dach">DACH</a>
+    <a href="#med">Médit.</a>
+    <a href="#nordic">Nordic</a>
+    <a href="#monde">Monde</a>
+    <a href="#satellite">Satellite</a>
+    <a href="#lidar">LiDAR</a>
+    <a href="#thematique">Thématique</a>
+    <a href="#geoint">GEOINT</a>
+    <a href="#outils">Outils</a>
+    <a href="#gouvernement">OpenGov</a>
+    <a href="#tutos">📖 Formats</a>
+  </nav>
+</header>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-glow"></div>
+  <div class="hero-eyebrow">Base de données géospatiales · v2.0</div>
+  <h1>
+    Toutes tes<br>
+    <span class="hl-green">données</span>
+    <span class="hl-orange"> géo</span><br>
+    <span class="hl-yellow">en un seul</span> endroit.
+  </h1>
+  <p class="hero-sub">
+    Shapefiles, GeoPackage, LiDAR, imagerie Copernicus, MNT/MNS, données SAR, bathymétrie, open data gouvernemental, données climatiques — classés par zone, expliqués, liens directs de téléchargement.
+  </p>
+
+  <div class="search-wrap">
+    <input class="search-input" type="text" id="searchInput" placeholder="Chercher : pays, format, thème, source…" />
+    <button class="search-btn" onclick="doSearch()">↵ Chercher</button>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat"><span class="stat-n">250+</span><span class="stat-l">Sources</span></div>
+    <div class="stat"><span class="stat-n">8</span><span class="stat-l">Zones géo</span></div>
+    <div class="stat"><span class="stat-n">50+</span><span class="stat-l">Pays</span></div>
+    <div class="stat"><span class="stat-n">18</span><span class="stat-l">Types de données</span></div>
+    <div class="stat"><span class="stat-n">25</span><span class="stat-l">Formats expliqués</span></div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<main>
+
+<!-- LEGEND -->
+<div class="legend-wrap">
+  <div class="leg"><div class="leg-dot" style="background:var(--tag-shp)"></div> Shapefile/Vecteur</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--tag-lidar)"></div> LiDAR/Nuage pts</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--tag-sat)"></div> Satellite/Raster</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--tag-gov)"></div> Open Data Gov</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--tag-dem)"></div> MNT/Élévation</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--tag-osm)"></div> OpenStreetMap</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--tag-sar)"></div> SAR/Radar</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--tag-tbl)"></div> Tabulaire/Stats</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--tag-wms)"></div> WMS/WFS/Flux</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--tag-bat)"></div> Bathymétrie</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--tag-clim)"></div> Climat/Météo</div>
+</div>
+
+<!-- FILTERS -->
+<div class="filter-row">
+  <button class="fbtn active" onclick="filterCards('all',this)">Tout</button>
+  <button class="fbtn" onclick="filterCards('shp',this)">Shapefile</button>
+  <button class="fbtn" onclick="filterCards('lidar',this)">LiDAR</button>
+  <button class="fbtn" onclick="filterCards('sat',this)">Satellite</button>
+  <button class="fbtn" onclick="filterCards('gov',this)">Open Data</button>
+  <button class="fbtn" onclick="filterCards('dem',this)">MNT/DEM</button>
+  <button class="fbtn" onclick="filterCards('osm',this)">OSM</button>
+  <button class="fbtn" onclick="filterCards('sar',this)">SAR/Radar</button>
+  <button class="fbtn" onclick="filterCards('tbl',this)">Tabulaire</button>
+  <button class="fbtn" onclick="filterCards('wms',this)">WMS/WFS</button>
+  <button class="fbtn" onclick="filterCards('bat',this)">Bathymétrie</button>
+  <button class="fbtn" onclick="filterCards('clim',this)">Climat</button>
+</div>
+
+<!-- ====================================================
+     EUROPE — GLOBAL
+     ==================================================== -->
+<div class="zone-header" id="europe">
+  <div class="zone-icon">🌍</div>
+  <div>
+    <div class="zone-title">Europe — Portails continentaux</div>
+  </div>
+  <span class="zone-sub">UE · Copernicus · Eurostat</span>
+  <div class="zone-line"></div>
+</div>
+
+<div class="grid">
+
+  <div class="card" data-tags="shp sat dem gov wms" style="--card-top:var(--accent)">
+    <div class="card-head">
+      <div class="card-flag">🇪🇺</div>
+      <div class="tags">
+        <span class="tag tag-shp">SHP</span><span class="tag tag-sat">SAT</span>
+        <span class="tag tag-dem">DEM</span><span class="tag tag-gov">GOV</span>
+      </div>
+    </div>
+    <div class="card-title">Copernicus Land Monitoring Service</div>
+    <div class="card-desc">Corine Land Cover, Urban Atlas, High Resolution Layers (imperméabilité, forêts, prairies, zones humides). Paneuropéen, accès gratuit après inscription.</div>
+    <div class="links">
+      <a class="lnk" href="https://land.copernicus.eu/en/downloads" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Téléchargements Copernicus Land</span><span class="lnk-url">land.copernicus.eu</span></a>
+      <a class="lnk" href="https://land.copernicus.eu/pan-european/corine-land-cover" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Corine Land Cover 2018 (CLC)</span><span class="lnk-url">Vecteur + Raster</span></a>
+      <a class="lnk" href="https://land.copernicus.eu/pan-european/high-resolution-layers" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">High Resolution Layers</span><span class="lnk-url">HRL paneuropéen</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="sat sar" style="--card-top:var(--accent2)">
+    <div class="card-head">
+      <div class="card-flag">🛰️</div>
+      <div class="tags"><span class="tag tag-sat">SAT</span><span class="tag tag-sar">SAR</span></div>
+    </div>
+    <div class="card-title">Copernicus Data Space (Scihub)</div>
+    <div class="card-desc">Nouveau portail d'accès aux images Sentinel-1 (SAR, radar), Sentinel-2 (multispectral 10m), Sentinel-3, Sentinel-5P (atmosphère). Accès API inclus.</div>
+    <div class="links">
+      <a class="lnk" href="https://dataspace.copernicus.eu/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Copernicus Data Space Ecosystem</span><span class="lnk-url">dataspace.copernicus.eu</span></a>
+      <a class="lnk" href="https://browser.dataspace.copernicus.eu/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Copernicus Browser (visuel)</span><span class="lnk-url">Sentinel-1/2/3/5P</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="shp gov tbl" style="--card-top:var(--accent5)">
+    <div class="card-head">
+      <div class="card-flag">📊</div>
+      <div class="tags"><span class="tag tag-shp">SHP</span><span class="tag tag-gov">GOV</span><span class="tag tag-tbl">TBL</span></div>
+    </div>
+    <div class="card-title">Eurostat GISCO — Géodonnées officielles UE</div>
+    <div class="card-desc">Limites administratives NUTS 0/1/2/3, pays, villes, réseaux de transport. Données statistiques joignables. Plusieurs échelles disponibles.</div>
+    <div class="links">
+      <a class="lnk" href="https://ec.europa.eu/eurostat/web/gisco/geodata" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">GISCO Geodata Hub</span><span class="lnk-url">eurostat GISCO</span></a>
+      <a class="lnk" href="https://ec.europa.eu/eurostat/web/gisco/geodata/reference-data/administrative-units-statistical-units" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Unités NUTS administratives</span><span class="lnk-url">NUTS 0→3</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="dem" style="--card-top:var(--accent3)">
+    <div class="card-head">
+      <div class="card-flag">⛰️</div>
+      <div class="tags"><span class="tag tag-dem">DEM</span></div>
+    </div>
+    <div class="card-title">EU-DEM v1.1 — MNT paneuropéen 25m</div>
+    <div class="card-desc">Modèle numérique de terrain paneuropéen à 25m de résolution (ETRS89-LAEA). Basé sur fusion SRTM + ASTER. Idéal analyse terrain continentale.</div>
+    <div class="links">
+      <a class="lnk" href="https://www.eea.europa.eu/data-and-maps/data/copernicus-land-monitoring-service-eu-dem" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">EU-DEM via European Environment Agency</span><span class="lnk-url">eea.europa.eu</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="shp osm" style="--card-top:var(--tag-osm)">
+    <div class="card-head">
+      <div class="card-flag">🗂️</div>
+      <div class="tags"><span class="tag tag-osm">OSM</span><span class="tag tag-shp">SHP</span></div>
+    </div>
+    <div class="card-title">Geofabrik — Extraits OSM Europe</div>
+    <div class="card-desc">Extraits OpenStreetMap par pays et par région en SHP, PBF, GeoJSON. Mis à jour quotidiennement. Le moyen le plus simple d'avoir OSM en SHP.</div>
+    <div class="links">
+      <a class="lnk" href="https://download.geofabrik.de/europe.html" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Extraits Europe par pays (SHP/PBF)</span><span class="lnk-url">download.geofabrik.de</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="shp dem wms" style="--card-top:var(--accent)">
+    <div class="card-head">
+      <div class="card-flag">🌐</div>
+      <div class="tags"><span class="tag tag-shp">SHP</span><span class="tag tag-dem">DEM</span></div>
+    </div>
+    <div class="card-title">Natural Earth Data</div>
+    <div class="card-desc">Données vecteur et raster mondiales : pays, régions, villes, routes, bathymétrie, relief ombré. Résolutions 1:10M, 1:50M, 1:110M. Cartographie générale.</div>
+    <div class="links">
+      <a class="lnk" href="https://www.naturalearthdata.com/downloads/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Natural Earth Downloads</span><span class="lnk-url">naturalearthdata.com</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="clim sat" style="--card-top:var(--tag-clim)">
+    <div class="card-head">
+      <div class="card-flag">🌡️</div>
+      <div class="tags"><span class="tag tag-clim">CLIM</span><span class="tag tag-sat">SAT</span></div>
+    </div>
+    <div class="card-title">Copernicus Climate Change Service (C3S)</div>
+    <div class="card-desc">Réanalyses ERA5 (1940→), précipitations, températures, vent, humidité. Données grillées mondiales. Accès via Climate Data Store avec API Python.</div>
+    <div class="links">
+      <a class="lnk" href="https://cds.climate.copernicus.eu/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Climate Data Store — C3S</span><span class="lnk-url">cds.climate.copernicus.eu</span></a>
+      <a class="lnk" href="https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">ERA5 Réanalyses (1940–présent)</span><span class="lnk-url">NetCDF · GRIB</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="bat" style="--card-top:var(--tag-bat)">
+    <div class="card-head">
+      <div class="card-flag">🌊</div>
+      <div class="tags"><span class="tag tag-bat">BATHY</span></div>
+    </div>
+    <div class="card-title">EMODnet Bathymétrie Européenne</div>
+    <div class="card-desc">Bathymétrie des mers européennes (Atlantique NE, Méditerranée, Mer du Nord…) à haute résolution. Format GeoTIFF et XYZ. Essentiel pour l'analyse côtière.</div>
+    <div class="links">
+      <a class="lnk" href="https://emodnet.ec.europa.eu/en/bathymetry" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">EMODnet Bathymétrie</span><span class="lnk-url">emodnet.ec.europa.eu</span></a>
+    </div>
+  </div>
+
+</div>
+
+<!-- ====================================================
+     FRANCE
+     ==================================================== -->
+<div class="zone-header" id="france">
+  <div class="zone-icon">🇫🇷</div>
+  <div><div class="zone-title">France</div></div>
+  <span class="zone-sub">IGN · data.gouv.fr · BRGM · Theia</span>
+  <div class="zone-line"></div>
+</div>
+
+<div class="grid">
+
+  <div class="card" data-tags="shp gov dem lidar wms" style="--card-top:var(--accent)">
+    <div class="card-head">
+      <div class="card-flag">🗺️</div>
+      <div class="tags">
+        <span class="tag tag-shp">SHP</span><span class="tag tag-dem">DEM</span>
+        <span class="tag tag-lidar">LiDAR</span><span class="tag tag-wms">WMS</span>
+      </div>
+    </div>
+    <div class="card-title">IGN Géoservices — Catalogue complet</div>
+    <div class="card-desc">Portail officiel IGN : BDTOPO, BDCARTO, RGE Alti 1m, LiDAR HD national 10 pts/m², BD Forêt, BD Adresse, orthophotos aériennes. Open Data depuis 2021.</div>
+    <div class="links">
+      <a class="lnk" href="https://geoservices.ign.fr/catalogue" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Catalogue IGN Géoservices</span><span class="lnk-url">geoservices.ign.fr</span></a>
+      <a class="lnk" href="https://geoservices.ign.fr/bdtopo" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">BD TOPO® — topographie vectorielle</span><span class="lnk-url">bâti, routes, hydro…</span></a>
+      <a class="lnk" href="https://geoservices.ign.fr/rgealti" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">RGE Alti — MNT 1m et 5m</span><span class="lnk-url">RGE ALTI®</span></a>
+      <a class="lnk" href="https://geoservices.ign.fr/lidarhd" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">LiDAR HD national (LAZ 10pts/m²)</span><span class="lnk-url">Programme LiDAR HD</span></a>
+      <a class="lnk" href="https://geoservices.ign.fr/bdalti" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">BD Alti — MNT 25m France entière</span><span class="lnk-url">BDALTI</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="gov shp tbl" style="--card-top:var(--accent5)">
+    <div class="card-head">
+      <div class="card-flag">🏛️</div>
+      <div class="tags"><span class="tag tag-gov">GOV</span><span class="tag tag-shp">SHP</span><span class="tag tag-tbl">TBL</span></div>
+    </div>
+    <div class="card-title">data.gouv.fr — Open Data national</div>
+    <div class="card-desc">Plateforme officielle : cadastre, recensement, emploi, logement, contours administratifs, Plan Cadastral Informatisé (PCI), données INSEE géoréférencées.</div>
+    <div class="links">
+      <a class="lnk" href="https://www.data.gouv.fr/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">data.gouv.fr — Portail principal</span><span class="lnk-url">data.gouv.fr</span></a>
+      <a class="lnk" href="https://cadastre.data.gouv.fr/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Plan Cadastral Informatisé (PCI)</span><span class="lnk-url">cadastre.data.gouv.fr</span></a>
+      <a class="lnk" href="https://www.data.gouv.fr/fr/datasets/contours-des-communes-de-france-simplifie-avec-bases-de-donnees-locales/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Contours communes (GeoJSON / SHP)</span><span class="lnk-url">communes simplifiées</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="shp gov" style="--card-top:var(--tag-osm)">
+    <div class="card-head">
+      <div class="card-flag">🗃️</div>
+      <div class="tags"><span class="tag tag-shp">SHP</span><span class="tag tag-gov">GOV</span></div>
+    </div>
+    <div class="card-title">AdminExpress — Découpage administratif</div>
+    <div class="card-desc">Découpage administratif officiel COG : régions, départements, EPCI, communes, arrondissements. Inclut DOM-ROM. Mis à jour annuellement.</div>
+    <div class="links">
+      <a class="lnk" href="https://geoservices.ign.fr/adminexpress" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Admin Express COG (SHP / GeoPackage)</span><span class="lnk-url">geoservices.ign.fr</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="sat wms" style="--card-top:var(--accent2)">
+    <div class="card-head">
+      <div class="card-flag">📡</div>
+      <div class="tags"><span class="tag tag-sat">SAT</span><span class="tag tag-wms">WMS</span></div>
+    </div>
+    <div class="card-title">Géoportail IGN — Flux WMS/WMTS</div>
+    <div class="card-desc">Orthophotos aériennes françaises historiques (depuis 1950) et actuelles. Accès flux WMS à intégrer directement dans ArcGIS Pro et QGIS.</div>
+    <div class="links">
+      <a class="lnk" href="https://www.geoportail.gouv.fr/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Géoportail (exploration en ligne)</span><span class="lnk-url">geoportail.gouv.fr</span></a>
+      <a class="lnk" href="https://geoservices.ign.fr/documentation/services/services-geoplateforme" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">API Geoplateforme — Flux WMS/WMTS</span><span class="lnk-url">ArcGIS + QGIS ready</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="shp gov" style="--card-top:#e34f26">
+    <div class="card-head">
+      <div class="card-flag">🪨</div>
+      <div class="tags"><span class="tag tag-shp">SHP</span><span class="tag tag-gov">GOV</span></div>
+    </div>
+    <div class="card-title">BRGM Infoterre — Géologie France</div>
+    <div class="card-desc">Carte géologique de France 1:50 000 (BRGM), données géotechniques, hydrogéologie, risques naturels. Service WMS intégrable dans SIG.</div>
+    <div class="links">
+      <a class="lnk" href="https://infoterre.brgm.fr/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Infoterre — Portail BRGM</span><span class="lnk-url">infoterre.brgm.fr</span></a>
+      <a class="lnk" href="https://geoservices.brgm.fr/geologie" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">WMS Géologie BRGM (ArcGIS/QGIS)</span><span class="lnk-url">WMS direct</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="sat shp" style="--card-top:var(--accent3)">
+    <div class="card-head">
+      <div class="card-flag">🛸</div>
+      <div class="tags"><span class="tag tag-sat">SAT</span><span class="tag tag-shp">SHP</span></div>
+    </div>
+    <div class="card-title">Theia CESBIO — Occupation des Sols OSO</div>
+    <div class="card-desc">Carte d'occupation des sols française annuelle à 10m produite depuis Sentinel-2. 23 classes. Téléchargement GeoTIFF par département.</div>
+    <div class="links">
+      <a class="lnk" href="https://www.theia-land.fr/product/carte-doccupation-des-sols-de-la-france-metropolitaine/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">OSO — Carte occupation sols France</span><span class="lnk-url">theia-land.fr</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="tbl gov" style="--card-top:var(--tag-tbl)">
+    <div class="card-head">
+      <div class="card-flag">📈</div>
+      <div class="tags"><span class="tag tag-tbl">TBL</span><span class="tag tag-gov">GOV</span></div>
+    </div>
+    <div class="card-title">INSEE — Données statistiques géoréférencées</div>
+    <div class="card-desc">Recensement de la population, revenus, emploi, logement par commune / IRIS / département. Jointures avec couches IGN. Fichiers CSV + GeoJSON.</div>
+    <div class="links">
+      <a class="lnk" href="https://www.insee.fr/fr/statistiques?geo=DEP-1" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">INSEE Statistiques géoréférencées</span><span class="lnk-url">insee.fr</span></a>
+      <a class="lnk" href="https://geoservices.ign.fr/contoursiris" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Contours IRIS (mailles infracommunales)</span><span class="lnk-url">IRIS IGN</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="shp gov" style="--card-top:var(--accent4)">
+    <div class="card-head">
+      <div class="card-flag">🚨</div>
+      <div class="tags"><span class="tag tag-shp">SHP</span><span class="tag tag-gov">GOV</span></div>
+    </div>
+    <div class="card-title">Géorisques — Risques naturels & technologiques</div>
+    <div class="card-desc">Portail BRGM/Ministère : PPRN, PPRi, zones inondables, mouvements de terrain, retrait-gonflement argiles, séismicité. SHP téléchargeables.</div>
+    <div class="links">
+      <a class="lnk" href="https://www.georisques.gouv.fr/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Géorisques (portail national)</span><span class="lnk-url">georisques.gouv.fr</span></a>
+    </div>
+  </div>
+
+</div>
+
+<!-- ====================================================
+     DACH
+     ==================================================== -->
+<div class="zone-header" id="dach">
+  <div class="zone-icon">🇩🇪</div>
+  <div><div class="zone-title">Allemagne · Autriche · Suisse</div></div>
+  <span class="zone-sub">BKG · Länder · Swisstopo</span>
+  <div class="zone-line"></div>
+</div>
+
+<div class="grid">
+
+  <div class="card" data-tags="shp gov dem" style="--card-top:var(--accent)">
+    <div class="card-head"><div class="card-flag">🇩🇪</div>
+      <div class="tags"><span class="tag tag-shp">SHP</span><span class="tag tag-gov">GOV</span><span class="tag tag-dem">DEM</span></div>
+    </div>
+    <div class="card-title">BKG — Bundesamt für Kartographie und Geodäsie</div>
+    <div class="card-desc">Portail fédéral allemand : VG250 (limites Länder/Kreise), DLM250 (topographie), MNT. Open Data depuis 2021.</div>
+    <div class="links">
+      <a class="lnk" href="https://gdz.bkg.bund.de/index.php/default/open-data.html" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">BKG Open Data Portal</span><span class="lnk-url">gdz.bkg.bund.de</span></a>
+      <a class="lnk" href="https://gdz.bkg.bund.de/index.php/default/verwaltungsgebiete-1-250-000-stand-31-12-vg250-31-12.html" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">VG250 — Verwaltungsgebiete 1:250.000</span><span class="lnk-url">Länder/Kreise SHP</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="lidar dem" style="--card-top:var(--tag-lidar)">
+    <div class="card-head"><div class="card-flag">🇩🇪</div>
+      <div class="tags"><span class="tag tag-lidar">LiDAR</span><span class="tag tag-dem">DEM</span></div>
+    </div>
+    <div class="card-title">Länder LiDAR Open Data (NRW, Bayern, BW)</div>
+    <div class="card-desc">Plusieurs Länder publient leur LiDAR en open data. NRW (1pt/m²), Bayern et Baden-Württemberg sont les plus accessibles.</div>
+    <div class="links">
+      <a class="lnk" href="https://www.opengeodata.nrw.de/produkte/geobasis/hm/3dm_l_las/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">LiDAR NRW — nuages de points LAZ</span><span class="lnk-url">opengeodata.nrw.de</span></a>
+      <a class="lnk" href="https://geodaten.bayern.de/opengeodata/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Open Geodata Bayern (LiDAR + DEM)</span><span class="lnk-url">geodaten.bayern.de</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="shp gov dem lidar" style="--card-top:var(--accent5)">
+    <div class="card-head"><div class="card-flag">🇨🇭</div>
+      <div class="tags"><span class="tag tag-shp">SHP</span><span class="tag tag-dem">DEM</span><span class="tag tag-lidar">LiDAR</span></div>
+    </div>
+    <div class="card-title">Swisstopo — Confédération Suisse</div>
+    <div class="card-desc">swissALTI3D (MNT 0.5m/2m), swissTLM (topographie), swissBUILDINGS3D (bâti 3D), LiDAR, orthophotos SWISSIMAGE. Gratuit depuis 2021.</div>
+    <div class="links">
+      <a class="lnk" href="https://www.swisstopo.admin.ch/fr/geodata.html" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Swisstopo Geodata Portail</span><span class="lnk-url">swisstopo.admin.ch</span></a>
+      <a class="lnk" href="https://www.swisstopo.admin.ch/fr/height-model-swissalti3d" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">swissALTI3D — MNT 0.5m/2m</span><span class="lnk-url">Meilleur DEM Europe</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="shp gov dem" style="--card-top:var(--accent2)">
+    <div class="card-head"><div class="card-flag">🇦🇹</div>
+      <div class="tags"><span class="tag tag-shp">SHP</span><span class="tag tag-dem">DEM</span><span class="tag tag-gov">GOV</span></div>
+    </div>
+    <div class="card-title">BEV — Bundesamt für Eich- und Vermessungswesen (Autriche)</div>
+    <div class="card-desc">Données géodésiques autrichiennes : DGM (MNT 10m), limites administratives, orthophotos. Accès partiel gratuit.</div>
+    <div class="links">
+      <a class="lnk" href="https://www.bev.gv.at/portal/page?_pageid=713,2601271&_dad=portal&_schema=PORTAL" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">BEV Open Data Autriche</span><span class="lnk-url">bev.gv.at</span></a>
+      <a class="lnk" href="https://www.data.gv.at/katalog/dataset/dgm" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">DGM Autriche — MNT 10m</span><span class="lnk-url">data.gv.at</span></a>
+    </div>
+  </div>
+
+</div>
+
+<!-- ====================================================
+     MÉDITERRANÉE
+     ==================================================== -->
+<div class="zone-header" id="med">
+  <div class="zone-icon">🌊</div>
+  <div><div class="zone-title">Méditerranée & Europe du Sud</div></div>
+  <span class="zone-sub">Italia · España · Maghreb · Balkans</span>
+  <div class="zone-line"></div>
+</div>
+
+<div class="grid">
+
+  <div class="card" data-tags="shp gov tbl" style="--card-top:var(--accent4)">
+    <div class="card-head"><div class="card-flag">🇮🇹</div>
+      <div class="tags"><span class="tag tag-shp">SHP</span><span class="tag tag-gov">GOV</span><span class="tag tag-tbl">TBL</span></div>
+    </div>
+    <div class="card-title">ISTAT — Confini unità amministrative + Dati</div>
+    <div class="card-desc">Limites administratives officielles italiennes (comuni, province, regioni). Données de recensement géoréférencées. Equivalent IGN + INSEE pour l'Italie.</div>
+    <div class="links">
+      <a class="lnk" href="https://www.istat.it/it/archivio/222527" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Confini amministrativi ISTAT (SHP)</span><span class="lnk-url">istat.it</span></a>
+      <a class="lnk" href="https://geodati.gov.it/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">GeoDati.gov.it — Portail national</span><span class="lnk-url">geodati.gov.it</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="shp gov dem lidar" style="--card-top:var(--accent2)">
+    <div class="card-head"><div class="card-flag">🇪🇸</div>
+      <div class="tags"><span class="tag tag-shp">SHP</span><span class="tag tag-dem">DEM</span><span class="tag tag-lidar">LiDAR</span></div>
+    </div>
+    <div class="card-title">IGN España — Centro Nacional de Información Geográfica</div>
+    <div class="card-desc">MDT (MNT 2m & 5m), PNOA (orthophotos aériennes), LiDAR national 1pt/m², limites Comunidades Autónomas/Municipios. Téléchargement par dalles.</div>
+    <div class="links">
+      <a class="lnk" href="https://centrodedescargas.cnig.es/CentroDescargas/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Centro de Descargas CNIG</span><span class="lnk-url">centrodedescargas.cnig.es</span></a>
+      <a class="lnk" href="https://centrodedescargas.cnig.es/CentroDescargas/catalogo.do?Serie=LIDAR" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">LiDAR PNOA national Espagne</span><span class="lnk-url">1pt/m² · LAZ</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="shp gov bat" style="--card-top:var(--tag-bat)">
+    <div class="card-head"><div class="card-flag">🌍</div>
+      <div class="tags"><span class="tag tag-shp">SHP</span><span class="tag tag-gov">GOV</span><span class="tag tag-bat">BATHY</span></div>
+    </div>
+    <div class="card-title">Maghreb — Maroc, Algérie, Tunisie (HDX)</div>
+    <div class="card-desc">Données administratives et thématiques via OCHA Humanitarian Data Exchange. Limites pays/provinces en SHP/GeoJSON. Mise à jour régulière.</div>
+    <div class="links">
+      <a class="lnk" href="https://data.humdata.org/dataset/cod-ab-mar" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Maroc — Limites administratives (HDX)</span><span class="lnk-url">humdata.org</span></a>
+      <a class="lnk" href="https://data.humdata.org/dataset/cod-ab-dza" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Algérie — Limites admin (HDX)</span><span class="lnk-url">humdata.org</span></a>
+      <a class="lnk" href="https://data.humdata.org/dataset/cod-ab-tun" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Tunisie — Limites admin (HDX)</span><span class="lnk-url">humdata.org</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="bat sat" style="--card-top:var(--accent5)">
+    <div class="card-head"><div class="card-flag">🌊</div>
+      <div class="tags"><span class="tag tag-bat">BATHY</span><span class="tag tag-sat">SAT</span></div>
+    </div>
+    <div class="card-title">Copernicus Marine Service — Méditerranée</div>
+    <div class="card-desc">SST (température de surface), chlorophylle, salinité, courants, niveau de la mer. Données grillées Méditerranée et mondiales. Accès API Python/R.</div>
+    <div class="links">
+      <a class="lnk" href="https://marine.copernicus.eu/access-data" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">CMEMS — Catalogue et accès données</span><span class="lnk-url">marine.copernicus.eu</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="shp gov" style="--card-top:var(--accent)">
+    <div class="card-head"><div class="card-flag">🇵🇹</div>
+      <div class="tags"><span class="tag tag-shp">SHP</span><span class="tag tag-gov">GOV</span></div>
+    </div>
+    <div class="card-title">DGT — Portugal (Direção-Geral do Território)</div>
+    <div class="card-desc">COS (Carte d'occupation des sols), altimétrie, cadastre, limites administratives Freguesias/Concelhos/Distritos.</div>
+    <div class="links">
+      <a class="lnk" href="https://www.dgterritorio.gov.pt/cartografia" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">DGT Cartographie nationale</span><span class="lnk-url">dgterritorio.gov.pt</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="shp gov" style="--card-top:var(--accent3)">
+    <div class="card-head"><div class="card-flag">🇬🇷</div>
+      <div class="tags"><span class="tag tag-shp">SHP</span><span class="tag tag-gov">GOV</span></div>
+    </div>
+    <div class="card-title">GEODATA.GOV.GR — Grèce</div>
+    <div class="card-desc">Portail open geospatial grec : limites administratives Νομοί/Δήμοι, occupation des sols, orthophotos nationales.</div>
+    <div class="links">
+      <a class="lnk" href="http://geodata.gov.gr/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Geodata.gov.gr — Portail national grec</span><span class="lnk-url">geodata.gov.gr</span></a>
+    </div>
+  </div>
+
+</div>
+
+<!-- ====================================================
+     NORDIC & UK
+     ==================================================== -->
+<div class="zone-header" id="nordic">
+  <div class="zone-icon">🇳🇴</div>
+  <div><div class="zone-title">Royaume-Uni & Scandinavie</div></div>
+  <span class="zone-sub">OS · Kartverket · Lantmäteriet · Maanmittauslaitos</span>
+  <div class="zone-line"></div>
+</div>
+
+<div class="grid">
+
+  <div class="card" data-tags="shp gov dem lidar" style="--card-top:var(--tag-lidar)">
+    <div class="card-head"><div class="card-flag">🇬🇧</div>
+      <div class="tags"><span class="tag tag-shp">SHP</span><span class="tag tag-dem">DEM</span><span class="tag tag-lidar">LiDAR</span></div>
+    </div>
+    <div class="card-title">Ordnance Survey Open Data (UK)</div>
+    <div class="card-desc">Boundary Line (limites électorales/administratives), Terrain 5m/50m (MNT), OS Open Rivers, VectorMap. LiDAR 1m via Environment Agency.</div>
+    <div class="links">
+      <a class="lnk" href="https://osdatahub.os.uk/downloads/open" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">OS Data Hub — Open Downloads</span><span class="lnk-url">osdatahub.os.uk</span></a>
+      <a class="lnk" href="https://www.data.gov.uk/dataset/f0db0249-f17b-4036-9e65-309148c97ce4/lidar-point-cloud" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">LiDAR Environment Agency England</span><span class="lnk-url">1m point cloud</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="lidar dem shp" style="--card-top:var(--accent3)">
+    <div class="card-head"><div class="card-flag">🇳🇴</div>
+      <div class="tags"><span class="tag tag-lidar">LiDAR</span><span class="tag tag-dem">DEM</span><span class="tag tag-shp">SHP</span></div>
+    </div>
+    <div class="card-title">Kartverket — Norvège (Hoydedata)</div>
+    <div class="card-desc">LiDAR national DTM 1m open data, bathymétrie côtière, limites administratives. Référence mondiale pour l'open data LiDAR. Interface de sélection par tuile.</div>
+    <div class="links">
+      <a class="lnk" href="https://hoydedata.no/LaserInnsyn2/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Hoydedata — LiDAR DTM 1m Norvège</span><span class="lnk-url">hoydedata.no</span></a>
+      <a class="lnk" href="https://kartkatalog.geonorge.no/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">GeoNorge — Catalogue national</span><span class="lnk-url">geonorge.no</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="shp dem lidar" style="--card-top:var(--accent5)">
+    <div class="card-head"><div class="card-flag">🇸🇪</div>
+      <div class="tags"><span class="tag tag-shp">SHP</span><span class="tag tag-dem">DEM</span><span class="tag tag-lidar">LiDAR</span></div>
+    </div>
+    <div class="card-title">Lantmäteriet — Suède</div>
+    <div class="card-desc">GSD-Höjddata (MNT/LiDAR 2m), délimitations administratives, ortho. Open data partiel, certaines données nécessitent inscription gratuite.</div>
+    <div class="links">
+      <a class="lnk" href="https://www.lantmateriet.se/sv/geodata/vara-produkter/produktlista/hojddata-grid-2/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">GSD Höjddata Grid 2m Suède</span><span class="lnk-url">lantmateriet.se</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="shp dem lidar" style="--card-top:var(--accent)">
+    <div class="card-head"><div class="card-flag">🇫🇮</div>
+      <div class="tags"><span class="tag tag-shp">SHP</span><span class="tag tag-dem">DEM</span><span class="tag tag-lidar">LiDAR</span></div>
+    </div>
+    <div class="card-title">Maanmittauslaitos — Finlande</div>
+    <div class="card-desc">MNT 2m & 10m, orthophotos, LiDAR, données cadastrales et topographiques. Tout en open data gratuit depuis 2012, pionnier européen.</div>
+    <div class="links">
+      <a class="lnk" href="https://asiointi.maanmittauslaitos.fi/karttapaikka/?lang=en" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">MML File Download Service</span><span class="lnk-url">maanmittauslaitos.fi</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="shp gov dem lidar" style="--card-top:var(--accent2)">
+    <div class="card-head"><div class="card-flag">🇳🇱</div>
+      <div class="tags"><span class="tag tag-shp">SHP</span><span class="tag tag-dem">DEM</span><span class="tag tag-lidar">LiDAR</span><span class="tag tag-gov">GOV</span></div>
+    </div>
+    <div class="card-title">PDOK — Pays-Bas (AHN LiDAR 0.5m)</div>
+    <div class="card-desc">AHN (LiDAR 0.5m national complet !), BGT (topographie urbaine précise), BRT, BAG (bâtiments). L'un des meilleurs LiDAR open d'Europe.</div>
+    <div class="links">
+      <a class="lnk" href="https://www.pdok.nl/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">PDOK — Portail national NL</span><span class="lnk-url">pdok.nl</span></a>
+      <a class="lnk" href="https://www.ahn.nl/ahn-viewer" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">AHN LiDAR 0.5m — Pays-Bas complet</span><span class="lnk-url">ahn.nl</span></a>
+    </div>
+  </div>
+
+</div>
+
+<!-- ====================================================
+     MONDE — SOURCES GLOBALES
+     ==================================================== -->
+<div class="zone-header" id="monde">
+  <div class="zone-icon">🌐</div>
+  <div><div class="zone-title">Monde — Sources globales</div></div>
+  <span class="zone-sub">NASA · USGS · GADM · GEBCO · World Bank</span>
+  <div class="zone-line"></div>
+</div>
+
+<div class="grid">
+
+  <div class="card" data-tags="dem" style="--card-top:var(--accent3)">
+    <div class="card-head"><div class="card-flag">🛸</div>
+      <div class="tags"><span class="tag tag-dem">DEM</span></div>
+    </div>
+    <div class="card-title">SRTM NASA — MNT global 30m</div>
+    <div class="card-desc">Standard mondial des MNT à 30m (SRTM 1 arc-sec), couverture 56°S–60°N. Données mission navette spatiale 2000. Accès gratuit, téléchargement par dalle.</div>
+    <div class="links">
+      <a class="lnk" href="https://dwtkns.com/srtm30m/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">SRTM 30m — Téléchargeur interactif</span><span class="lnk-url">dwtkns.com/srtm30m</span></a>
+      <a class="lnk" href="https://earthexplorer.usgs.gov/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">USGS EarthExplorer (SRTM + archives)</span><span class="lnk-url">earthexplorer.usgs.gov</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="dem" style="--card-top:var(--accent3)">
+    <div class="card-head"><div class="card-flag">🇯🇵</div>
+      <div class="tags"><span class="tag tag-dem">DEM</span></div>
+    </div>
+    <div class="card-title">ALOS World 3D — JAXA (AW3D30)</div>
+    <div class="card-desc">MNT global 30m, meilleur que SRTM en zone montagneuse et forestière. Produit par radar japonais ALOS. Inscription gratuite requise.</div>
+    <div class="links">
+      <a class="lnk" href="https://www.eorc.jaxa.jp/ALOS/en/aw3d30/registration.htm" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">ALOS AW3D30 — JAXA</span><span class="lnk-url">eorc.jaxa.jp</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="sat" style="--card-top:var(--accent2)">
+    <div class="card-head"><div class="card-flag">🌍</div>
+      <div class="tags"><span class="tag tag-sat">SAT</span><span class="tag tag-dem">DEM</span></div>
+    </div>
+    <div class="card-title">NASA Earthdata — Landsat, MODIS, VIIRS</div>
+    <div class="card-desc">Archives complètes Landsat 8/9 (30m), MODIS (250m-1km), VIIRS. Accès via EarthExplorer (GUI) ou AppEEARS (API). Compte NASA gratuit requis.</div>
+    <div class="links">
+      <a class="lnk" href="https://earthexplorer.usgs.gov/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">USGS EarthExplorer</span><span class="lnk-url">earthexplorer.usgs.gov</span></a>
+      <a class="lnk" href="https://search.earthdata.nasa.gov/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">NASA Earthdata Search</span><span class="lnk-url">search.earthdata.nasa.gov</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="shp gov" style="--card-top:var(--accent5)">
+    <div class="card-head"><div class="card-flag">🌍</div>
+      <div class="tags"><span class="tag tag-shp">SHP</span><span class="tag tag-gov">GOV</span></div>
+    </div>
+    <div class="card-title">GADM — Global Administrative Areas</div>
+    <div class="card-desc">Limites administratives mondiales à tous niveaux (pays → communes). Téléchargement par pays en SHP, GeoJSON, GeoPackage, RDS. Référence pour la cartographie mondiale.</div>
+    <div class="links">
+      <a class="lnk" href="https://gadm.org/download_country.html" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">GADM — Download par pays</span><span class="lnk-url">gadm.org</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="shp gov" style="--card-top:var(--tag-gov)">
+    <div class="card-head"><div class="card-flag">🌍</div>
+      <div class="tags"><span class="tag tag-gov">GOV</span><span class="tag tag-shp">SHP</span></div>
+    </div>
+    <div class="card-title">HDX — Humanitarian Data Exchange (OCHA)</div>
+    <div class="card-desc">Données humanitaires mondiales : limites COD-AB par pays, population, crises, réfugiés. Couvre 200+ pays, format SHP/GeoJSON/CSV.</div>
+    <div class="links">
+      <a class="lnk" href="https://data.humdata.org/dataset?groups=world&res_format=SHP&tag=administrative+boundaries" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">HDX Admin Boundaries monde</span><span class="lnk-url">humdata.org</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="osm shp" style="--card-top:var(--tag-osm)">
+    <div class="card-head"><div class="card-flag">🗺️</div>
+      <div class="tags"><span class="tag tag-osm">OSM</span><span class="tag tag-shp">SHP</span></div>
+    </div>
+    <div class="card-title">OpenStreetMap — BBBike, Overpass, Protomaps</div>
+    <div class="card-desc">Extraction OSM mondiale sur mesure. BBBike pour zone personnalisée en SHP, Overpass pour requêtes attributaires fines, Protomaps pour tuiles vectorielles.</div>
+    <div class="links">
+      <a class="lnk" href="https://extract.bbbike.org/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">BBBike — Zone sur mesure (SHP/GeoJSON)</span><span class="lnk-url">extract.bbbike.org</span></a>
+      <a class="lnk" href="https://overpass-turbo.eu/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Overpass Turbo — Requêtes OSM avancées</span><span class="lnk-url">overpass-turbo.eu</span></a>
+      <a class="lnk" href="https://download.geofabrik.de/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Geofabrik — Extraits par continent/pays</span><span class="lnk-url">geofabrik.de</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="bat" style="--card-top:var(--tag-bat)">
+    <div class="card-head"><div class="card-flag">🌊</div>
+      <div class="tags"><span class="tag tag-bat">BATHY</span></div>
+    </div>
+    <div class="card-title">GEBCO — Bathymétrie mondiale</div>
+    <div class="card-desc">General Bathymetric Chart of the Oceans — MNT océanique mondial à 15 arc-sec (~450m). Référence mondiale pour la bathymétrie. GeoTIFF et netCDF.</div>
+    <div class="links">
+      <a class="lnk" href="https://www.gebco.net/data_and_products/gridded_bathymetry_data/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">GEBCO Gridded Bathymetry</span><span class="lnk-url">gebco.net</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="tbl gov shp" style="--card-top:var(--tag-tbl)">
+    <div class="card-head"><div class="card-flag">📊</div>
+      <div class="tags"><span class="tag tag-tbl">TBL</span><span class="tag tag-gov">GOV</span></div>
+    </div>
+    <div class="card-title">World Bank Open Data</div>
+    <div class="card-desc">Indicateurs socio-économiques mondiaux géoréférencés : PIB, population, IDH, infrastructure, énergie. API JSON disponible. Jointures faciles avec GADM.</div>
+    <div class="links">
+      <a class="lnk" href="https://data.worldbank.org/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">World Bank Open Data</span><span class="lnk-url">data.worldbank.org</span></a>
+    </div>
+  </div>
+
+</div>
+
+<!-- ====================================================
+     SATELLITE AVANCÉ
+     ==================================================== -->
+<div class="zone-header" id="satellite">
+  <div class="zone-icon">🛰️</div>
+  <div><div class="zone-title">Satellite & Imagerie avancée</div></div>
+  <span class="zone-sub">SAR · THR · Multispectral · Nocturne</span>
+  <div class="zone-line"></div>
+</div>
+
+<div class="grid">
+
+  <div class="card" data-tags="sat sar" style="--card-top:var(--tag-sar)">
+    <div class="card-head"><div class="card-flag">📡</div>
+      <div class="tags"><span class="tag tag-sat">SAT</span><span class="tag tag-sar">SAR</span></div>
+    </div>
+    <div class="card-title">Sentinel-1 — SAR (Radar Synthèse d'Ouverture)</div>
+    <div class="card-desc">Radar tout-temps, jour/nuit. Détection de changements, déformations de sol (InSAR), inondations, glissements. Résolution 10m, mode IW (Interferometric Wide Swath).</div>
+    <div class="links">
+      <a class="lnk" href="https://browser.dataspace.copernicus.eu/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Sentinel-1 via Copernicus Browser</span><span class="lnk-url">SAR C-band 10m</span></a>
+      <a class="lnk" href="https://asf.alaska.edu/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Alaska SAR Facility (ASF) — Archives SAR</span><span class="lnk-url">asf.alaska.edu</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="sat" style="--card-top:var(--accent2)">
+    <div class="card-head"><div class="card-flag">🌍</div>
+      <div class="tags"><span class="tag tag-sat">SAT</span></div>
+    </div>
+    <div class="card-title">Google Earth Engine — Analyse cloud</div>
+    <div class="card-desc">Plateforme de traitement massif satellite : Sentinel, Landsat, MODIS. Calcul d'indices (NDVI, NDWI, NBR) sans téléchargement. Gratuit recherche/éducation.</div>
+    <div class="links">
+      <a class="lnk" href="https://earthengine.google.com/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Google Earth Engine</span><span class="lnk-url">earthengine.google.com</span></a>
+      <a class="lnk" href="https://developers.google.com/earth-engine/datasets/catalog" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Catalogue GEE — 200+ datasets</span><span class="lnk-url">API Python/JS</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="sat" style="--card-top:var(--accent3)">
+    <div class="card-head"><div class="card-flag">🌃</div>
+      <div class="tags"><span class="tag tag-sat">SAT</span></div>
+    </div>
+    <div class="card-title">VIIRS Night Lights — Lumières nocturnes</div>
+    <div class="card-desc">Images nocturnes mondiales VIIRS/DMSP : activité humaine, consommation électrique, urbanisation, zones de conflit. Mensuel et annuel depuis 1992.</div>
+    <div class="links">
+      <a class="lnk" href="https://eogdata.mines.edu/products/vnl/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">VIIRS Night Lights (EOG Mines)</span><span class="lnk-url">eogdata.mines.edu</span></a>
+      <a class="lnk" href="https://earthobservatory.nasa.gov/features/NightLights" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">NASA Earth Observatory Night Lights</span><span class="lnk-url">NASA EOB</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="sat sar" style="--card-top:var(--tag-sar)">
+    <div class="card-head"><div class="card-flag">🇩🇪</div>
+      <div class="tags"><span class="tag tag-sat">SAT</span><span class="tag tag-sar">SAR</span><span class="tag tag-dem">DEM</span></div>
+    </div>
+    <div class="card-title">TanDEM-X — DLR (MNT 12m & SAR)</div>
+    <div class="card-desc">MNT mondial par radar interférométrique à 12m (le plus précis en accès scientifique). Version libre TDM90 à 90m. Accès via proposition DLR.</div>
+    <div class="links">
+      <a class="lnk" href="https://tandemx-science.dlr.de/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">TanDEM-X Science Portal DLR</span><span class="lnk-url">tandemx-science.dlr.de</span></a>
+      <a class="lnk" href="https://geoservice.dlr.de/web/maps/eoc:tdm90" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">TDM90 — Version libre 90m</span><span class="lnk-url">DLR Geoservice</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="sat" style="--card-top:var(--accent)">
+    <div class="card-head"><div class="card-flag">🌿</div>
+      <div class="tags"><span class="tag tag-sat">SAT</span></div>
+    </div>
+    <div class="card-title">Global Forest Watch — Hansen UMD</div>
+    <div class="card-desc">Changements de couvert forestier depuis 2000 (Landsat annuel). Déforestation, gain forestier, couverture. GeoTIFF par tuile de 10°×10°.</div>
+    <div class="links">
+      <a class="lnk" href="https://www.globalforestwatch.org/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Global Forest Watch Dashboard</span><span class="lnk-url">globalforestwatch.org</span></a>
+      <a class="lnk" href="https://earthenginepartners.appspot.com/science-2013-global-forest/download_v1.10.html" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Hansen GFC v1.10 — Téléchargement direct</span><span class="lnk-url">GFC tiles</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="sat" style="--card-top:var(--accent4)">
+    <div class="card-head"><div class="card-flag">🛸</div>
+      <div class="tags"><span class="tag tag-sat">SAT</span></div>
+    </div>
+    <div class="card-title">Planet Labs — Imagerie quotidienne</div>
+    <div class="card-desc">Imagerie THR 3-5m quotidienne mondiale. Accès éducation/recherche gratuit via programme Education and Research. Excellent pour suivi temporel.</div>
+    <div class="links">
+      <a class="lnk" href="https://www.planet.com/markets/education-and-research/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Planet Education & Research Program</span><span class="lnk-url">planet.com</span></a>
+    </div>
+  </div>
+
+</div>
+
+<!-- ====================================================
+     LIDAR
+     ==================================================== -->
+<div class="zone-header" id="lidar">
+  <div class="zone-icon">📡</div>
+  <div><div class="zone-title">LiDAR — Nuages de points</div></div>
+  <span class="zone-sub">LAZ · LAS · OpenTopography · Portails nationaux</span>
+  <div class="zone-line"></div>
+</div>
+
+<div class="grid">
+
+  <div class="card" data-tags="lidar dem" style="--card-top:var(--tag-lidar)">
+    <div class="card-head"><div class="card-flag">🌐</div>
+      <div class="tags"><span class="tag tag-lidar">LiDAR</span><span class="tag tag-dem">DEM</span></div>
+    </div>
+    <div class="card-title">OpenTopography — Portail mondial LiDAR</div>
+    <div class="card-desc">Accès aux nuages de points LiDAR académiques et gouvernementaux via interface cartographique. Téléchargement LAZ/LAS + génération MNT à la demande. Couvre USA, Europe, Asie.</div>
+    <div class="links">
+      <a class="lnk" href="https://portal.opentopography.org/datasets" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">OpenTopography — Dataset Catalog</span><span class="lnk-url">portal.opentopography.org</span></a>
+      <a class="lnk" href="https://portal.opentopography.org/raster?opentopoID=OTSRTM.082015.4326.1" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">SRTM GL1 via OpenTopo (30m)</span><span class="lnk-url">Accès rapide</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="lidar dem" style="--card-top:var(--accent)">
+    <div class="card-head"><div class="card-flag">🇺🇸</div>
+      <div class="tags"><span class="tag tag-lidar">LiDAR</span><span class="tag tag-dem">DEM</span></div>
+    </div>
+    <div class="card-title">USGS 3DEP — LiDAR national USA</div>
+    <div class="card-desc">Programme 3D Elevation Program : LiDAR 1m couverture progressive USA. Téléchargement via National Map, interface par tuile ou API REST.</div>
+    <div class="links">
+      <a class="lnk" href="https://apps.nationalmap.gov/downloader/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">National Map Downloader (USGS 3DEP)</span><span class="lnk-url">apps.nationalmap.gov</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="lidar dem" style="--card-top:var(--accent2)">
+    <div class="card-head"><div class="card-flag">🇵🇱</div>
+      <div class="tags"><span class="tag tag-lidar">LiDAR</span><span class="tag tag-dem">DEM</span></div>
+    </div>
+    <div class="card-title">GUGiK — LiDAR ISOK Pologne (MNT 1m)</div>
+    <div class="card-desc">LiDAR national polonais issu du projet ISOK. MNT 1m en open data. Parmi les meilleurs LiDAR ouverts d'Europe centrale.</div>
+    <div class="links">
+      <a class="lnk" href="https://mapy.geoportal.gov.pl/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Geoportal Pologne (NMT 1m / LiDAR)</span><span class="lnk-url">geoportal.gov.pl</span></a>
+    </div>
+  </div>
+
+</div>
+
+<!-- ====================================================
+     THÉMATIQUE
+     ==================================================== -->
+<div class="zone-header" id="thematique">
+  <div class="zone-icon">🗃️</div>
+  <div><div class="zone-title">Données thématiques spécialisées</div></div>
+  <span class="zone-sub">Hydro · Géologie · Transports · Bâti · Climat · Risques</span>
+  <div class="zone-line"></div>
+</div>
+
+<div class="grid">
+
+  <div class="card" data-tags="shp gov" style="--card-top:var(--accent5)">
+    <div class="card-head"><div class="card-flag">💧</div>
+      <div class="tags"><span class="tag tag-shp">SHP</span></div>
+    </div>
+    <div class="card-title">Hydrographie — BD Carthage & HydroSHEDS</div>
+    <div class="card-desc">BD Carthage (IGN) pour la France : cours d'eau, bassins versants, plans d'eau. HydroSHEDS pour l'échelle mondiale basé sur SRTM.</div>
+    <div class="links">
+      <a class="lnk" href="https://geoservices.ign.fr/bdcarthage" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">BD Carthage — Hydrographie France (IGN)</span><span class="lnk-url">geoservices.ign.fr</span></a>
+      <a class="lnk" href="https://www.hydrosheds.org/downloads" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">HydroSHEDS — Hydrographie mondiale</span><span class="lnk-url">hydrosheds.org</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="shp gov" style="--card-top:#e34f26">
+    <div class="card-head"><div class="card-flag">🪨</div>
+      <div class="tags"><span class="tag tag-shp">SHP</span></div>
+    </div>
+    <div class="card-title">Géologie mondiale — OneGeology & BRGM</div>
+    <div class="card-desc">OneGeology : carte géologique mondiale interactive. BRGM : carte géologique France 1:50 000 et 1:1 000 000 en SHP et WMS.</div>
+    <div class="links">
+      <a class="lnk" href="http://www.onegeology.org/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">OneGeology — Géologie mondiale</span><span class="lnk-url">onegeology.org</span></a>
+      <a class="lnk" href="https://infoterre.brgm.fr/viewer/MainTileForward.do" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">BRGM Infoterre — Géologie France</span><span class="lnk-url">infoterre.brgm.fr</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="shp osm" style="--card-top:var(--accent)">
+    <div class="card-head"><div class="card-flag">🏗️</div>
+      <div class="tags"><span class="tag tag-shp">SHP</span><span class="tag tag-gov">GOV</span></div>
+    </div>
+    <div class="card-title">Bâti mondial — Microsoft Global Buildings</div>
+    <div class="card-desc">125 millions d'emprises bâtiments mondiales détectées par IA depuis Bing Maps. Pays non couverts par BDTOPO/OSM. Format GeoJSON par pays.</div>
+    <div class="links">
+      <a class="lnk" href="https://github.com/microsoft/GlobalMLBuildingFootprints" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Microsoft Global Building Footprints</span><span class="lnk-url">github.com/microsoft</span></a>
+      <a class="lnk" href="https://overturemaps.org/download/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Overture Maps — Bâti + POI + Routes</span><span class="lnk-url">overturemaps.org</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="shp osm gov" style="--card-top:var(--tag-osm)">
+    <div class="card-head"><div class="card-flag">🚆</div>
+      <div class="tags"><span class="tag tag-shp">SHP</span><span class="tag tag-osm">OSM</span></div>
+    </div>
+    <div class="card-title">Transports — BDTOPO, OSM, HERE, OpenRailwayMap</div>
+    <div class="card-desc">Réseaux routiers, ferroviaires, aéroportuaires. BDTOPO pour la France, HERE Open Data, OpenRailwayMap (OSM) pour les voies ferrées mondiales.</div>
+    <div class="links">
+      <a class="lnk" href="https://www.openrailwaymap.org/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">OpenRailwayMap — Réseau ferré mondial</span><span class="lnk-url">openrailwaymap.org</span></a>
+      <a class="lnk" href="https://data.humdata.org/dataset?res_format=SHP&tag=roads" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">HDX — Routes nationales par pays (SHP)</span><span class="lnk-url">humdata.org roads</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="tbl sat clim" style="--card-top:var(--tag-clim)">
+    <div class="card-head"><div class="card-flag">🌡️</div>
+      <div class="tags"><span class="tag tag-clim">CLIM</span><span class="tag tag-sat">SAT</span></div>
+    </div>
+    <div class="card-title">WorldClim & CHELSA — Climatologie mondiale</div>
+    <div class="card-desc">Données climatiques historiques et futures à 1km : température, précipitations, 19 variables bioclimatiques. Scenarios CMIP6 (SSP1-8.5). GeoTIFF direct.</div>
+    <div class="links">
+      <a class="lnk" href="https://www.worldclim.org/data/worldclim21.html" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">WorldClim v2.1 — 1km climatologie</span><span class="lnk-url">worldclim.org</span></a>
+      <a class="lnk" href="https://chelsa-climate.org/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">CHELSA — Climat haute résolution</span><span class="lnk-url">chelsa-climate.org</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="sat tbl" style="--card-top:var(--accent3)">
+    <div class="card-head"><div class="card-flag">📡</div>
+      <div class="tags"><span class="tag tag-sat">SAT</span><span class="tag tag-tbl">TBL</span></div>
+    </div>
+    <div class="card-title">AIS — Trajectoires maritimes (GEOINT)</div>
+    <div class="card-desc">Positions navires en temps réel et archives. MarineTraffic (commercial), AISHub (amateur), Global Fishing Watch (pêche), exactEarth (satellite AIS).</div>
+    <div class="links">
+      <a class="lnk" href="https://globalfishingwatch.org/data-download/datasets/public-fishing-effort" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Global Fishing Watch — AIS Pêche</span><span class="lnk-url">globalfishingwatch.org</span></a>
+      <a class="lnk" href="https://www.marinetraffic.com/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">MarineTraffic — Positions temps réel</span><span class="lnk-url">marinetraffic.com</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="tbl sat" style="--card-top:var(--accent4)">
+    <div class="card-head"><div class="card-flag">✈️</div>
+      <div class="tags"><span class="tag tag-sat">SAT</span><span class="tag tag-tbl">TBL</span></div>
+    </div>
+    <div class="card-title">ADS-B — Trajectoires aériennes (OpenSky)</div>
+    <div class="card-desc">Surveillance aérienne civile collaborative. OpenSky Network : données en open data historiques et temps réel. Utile pour analyse GEOINT des flux aériens.</div>
+    <div class="links">
+      <a class="lnk" href="https://opensky-network.org/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">OpenSky Network — ADS-B Open Data</span><span class="lnk-url">opensky-network.org</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="tbl gov" style="--card-top:var(--accent5)">
+    <div class="card-head"><div class="card-flag">⚡</div>
+      <div class="tags"><span class="tag tag-tbl">TBL</span><span class="tag tag-shp">SHP</span></div>
+    </div>
+    <div class="card-title">Énergie & Infrastructures — Global Energy Monitor</div>
+    <div class="card-desc">Gazoducs, oléoducs, centrales électriques, terminaux GNL dans le monde. Données géoréférencées SHP/CSV. Essentiel pour analyse géopolitique de l'énergie.</div>
+    <div class="links">
+      <a class="lnk" href="https://globalenergymonitor.org/projects/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Global Energy Monitor — Projets</span><span class="lnk-url">globalenergymonitor.org</span></a>
+    </div>
+  </div>
+
+</div>
+
+<!-- ====================================================
+     GEOINT AVANCÉ
+     ==================================================== -->
+<div class="zone-header" id="geoint">
+  <div class="zone-icon">🎯</div>
+  <div><div class="zone-title">GEOINT — Intelligence géospatiale</div></div>
+  <span class="zone-sub">OSINT · THR · Surveillance · Conflits</span>
+  <div class="zone-line"></div>
+</div>
+
+<div class="grid">
+
+  <div class="card" data-tags="sat sar" style="--card-top:var(--tag-sar)">
+    <div class="card-head"><div class="card-flag">🛸</div>
+      <div class="tags"><span class="tag tag-sar">SAR</span><span class="tag tag-sat">SAT</span></div>
+    </div>
+    <div class="card-title">Sentinel-1 InSAR — Déformation de surface</div>
+    <div class="card-desc">Interférométrie radar : détection de déformations centimétriques du sol (séismes, volcans, affaissements). Outils : SNAP (ESA), StaMPS, MintPy.</div>
+    <div class="links">
+      <a class="lnk" href="https://step.esa.int/main/toolboxes/snap/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">SNAP — Sentinel Application Platform</span><span class="lnk-url">step.esa.int</span></a>
+      <a class="lnk" href="https://asf.alaska.edu/data-sets/derived-data-sets/insar/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">ASF InSAR — Produits dérivés SAR</span><span class="lnk-url">asf.alaska.edu</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="sat" style="--card-top:var(--accent3)">
+    <div class="card-head"><div class="card-flag">🔍</div>
+      <div class="tags"><span class="tag tag-sat">SAT</span></div>
+    </div>
+    <div class="card-title">Pléiades & SPOT — Imagerie THR (CNES/Airbus)</div>
+    <div class="card-desc">Imagerie très haute résolution : Pléiades 0.5m, SPOT 1.5m. Accès via Airbus Defence & Space Intelligence. Programmes éducation CNES disponibles.</div>
+    <div class="links">
+      <a class="lnk" href="https://intelligence.airbus.com/imagery/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Airbus DS Intelligence — THR Pléiades/SPOT</span><span class="lnk-url">intelligence.airbus.com</span></a>
+      <a class="lnk" href="https://www.cnes.fr/fr/les-produits-phares/pleiades" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">CNES Pléiades — Accès éducation</span><span class="lnk-url">cnes.fr</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="sat tbl" style="--card-top:var(--accent4)">
+    <div class="card-head"><div class="card-flag">🌍</div>
+      <div class="tags"><span class="tag tag-sat">SAT</span><span class="tag tag-tbl">TBL</span></div>
+    </div>
+    <div class="card-title">ACLED — Données de conflits géolocalisées</div>
+    <div class="card-desc">Armed Conflict Location & Event Data : événements de conflits géoréférencés en temps quasi-réel. Mondial. Accès chercheurs gratuit. CSV/GeoJSON/API.</div>
+    <div class="links">
+      <a class="lnk" href="https://acleddata.com/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">ACLED — Armed Conflict Data</span><span class="lnk-url">acleddata.com</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="sat tbl" style="--card-top:var(--accent2)">
+    <div class="card-head"><div class="card-flag">🛢️</div>
+      <div class="tags"><span class="tag tag-tbl">TBL</span><span class="tag tag-shp">SHP</span></div>
+    </div>
+    <div class="card-title">Natural Earth + Pipelines & Infrastructures</div>
+    <div class="card-desc">Gazoducs, câbles sous-marins, routes maritimes. EIA pour les USA, Enipedia/Wikidata pour le mondial. Utile pour analyse corridors énergétiques Méditerranée.</div>
+    <div class="links">
+      <a class="lnk" href="https://www.submarinecablemap.com/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">TeleGeography — Câbles sous-marins</span><span class="lnk-url">submarinecablemap.com</span></a>
+      <a class="lnk" href="https://www.eia.gov/maps/layer_info-m.php" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">EIA — Infrastructures énergie (SHP)</span><span class="lnk-url">eia.gov</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="sat tbl" style="--card-top:var(--accent)">
+    <div class="card-head"><div class="card-flag">📻</div>
+      <div class="tags"><span class="tag tag-sat">SAT</span><span class="tag tag-tbl">TBL</span></div>
+    </div>
+    <div class="card-title">Sentinel Hub EO Browser — Analyse rapide</div>
+    <div class="card-desc">Explorateur d'images satellite multi-sources (Sentinel, Landsat, MODIS, PlanetScope). Calcul d'indices en ligne. Idéal pour analyse GEOINT rapide sans logiciel.</div>
+    <div class="links">
+      <a class="lnk" href="https://apps.sentinel-hub.com/eo-browser/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">EO Browser — Sentinel Hub</span><span class="lnk-url">apps.sentinel-hub.com</span></a>
+    </div>
+  </div>
+
+</div>
+
+<!-- ====================================================
+     OUTILS & PLATEFORMES
+     ==================================================== -->
+<div class="zone-header" id="outils">
+  <div class="zone-icon">🔧</div>
+  <div><div class="zone-title">Outils & Plateformes agrégateurs</div></div>
+  <span class="zone-sub">SIG · Cloud · Catalogues · API</span>
+  <div class="zone-line"></div>
+</div>
+
+<div class="grid">
+
+  <div class="card" data-tags="shp dem sat wms" style="--card-top:var(--accent)">
+    <div class="card-head"><div class="card-flag">🗂️</div>
+      <div class="tags"><span class="tag tag-shp">SHP</span><span class="tag tag-dem">DEM</span><span class="tag tag-sat">SAT</span></div>
+    </div>
+    <div class="card-title">ArcGIS Living Atlas of the World</div>
+    <div class="card-desc">Bibliothèque de couches prêtes dans ArcGIS Pro/Online : démographie, satellite, bathymétrie, relief. Mise à jour continue par Esri et contributeurs.</div>
+    <div class="links">
+      <a class="lnk" href="https://livingatlas.arcgis.com/en/browse/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Living Atlas — Browse all layers</span><span class="lnk-url">livingatlas.arcgis.com</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="shp dem" style="--card-top:var(--accent3)">
+    <div class="card-head"><div class="card-flag">🗺️</div>
+      <div class="tags"><span class="tag tag-shp">SHP</span><span class="tag tag-dem">DEM</span></div>
+    </div>
+    <div class="card-title">DIVA-GIS — Données par pays</div>
+    <div class="card-desc">Données administratives, élévation, hydrologie, routes par pays. Téléchargement direct sans inscription. Très pratique pour un pays spécifique rapidement.</div>
+    <div class="links">
+      <a class="lnk" href="https://www.diva-gis.org/gdata" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">DIVA-GIS Country Download</span><span class="lnk-url">diva-gis.org/gdata</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="wms sat shp" style="--card-top:var(--tag-wms)">
+    <div class="card-head"><div class="card-flag">📡</div>
+      <div class="tags"><span class="tag tag-wms">WMS</span><span class="tag tag-sat">SAT</span></div>
+    </div>
+    <div class="card-title">NASA WorldWind & WMS publics</div>
+    <div class="card-desc">Flux WMS/WMTS publics gratuits intégrables dans ArcGIS/QGIS : NASA Blue Marble, USGS Imagery, Esri World Imagery (basemap), OSM standard.</div>
+    <div class="links">
+      <a class="lnk" href="https://wiki.openstreetmap.org/wiki/WMS" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">Liste WMS publics OSM Wiki</span><span class="lnk-url">wiki.osm WMS</span></a>
+      <a class="lnk" href="https://basemap.nationalmap.gov/arcgis/services/USGSImageryOnly/MapServer/WMSServer" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">USGS Imagery WMS (URL directe)</span><span class="lnk-url">USGS WMS</span></a>
+    </div>
+  </div>
+
+  <div class="card" data-tags="shp gov tbl" style="--card-top:var(--accent5)">
+    <div class="card-head"><div class="card-flag">🔗</div>
+      <div class="tags"><span class="tag tag-gov">GOV</span><span class="tag tag-shp">SHP</span></div>
+    </div>
+    <div class="card-title">INSPIRE — Catalogue européen de métadonnées</div>
+    <div class="card-desc">Directive INSPIRE : catalogue de données géospatiales des États membres UE. Point d'entrée pour trouver des données officielles de n'importe quel pays européen.</div>
+    <div class="links">
+      <a class="lnk" href="https://inspire-geoportal.ec.europa.eu/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">INSPIRE Geoportal — Catalogue UE</span><span class="lnk-url">inspire-geoportal.eu</span></a>
+    </div>
+  </div>
+
+</div>
+
+<!-- ====================================================
+     OPEN GOV PAR PAYS
+     ==================================================== -->
+<div class="zone-header" id="gouvernement">
+  <div class="zone-icon">🏛️</div>
+  <div><div class="zone-title">Open Data Gouvernemental par pays</div></div>
+  <span class="zone-sub">Portails nationaux officiels</span>
+  <div class="zone-line"></div>
+</div>
+
+<div class="grid">
+  <div class="card" data-tags="gov tbl" style="--card-top:var(--accent5)">
+    <div class="card-head"><div class="card-flag">🇫🇷</div><div class="tags"><span class="tag tag-gov">GOV</span></div></div>
+    <div class="card-title">data.gouv.fr — France</div>
+    <div class="card-desc">Portail national français. Données géo, INSEE, cadastre, santé, éducation, transport.</div>
+    <div class="links"><a class="lnk" href="https://www.data.gouv.fr/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">data.gouv.fr</span></a></div>
+  </div>
+
+  <div class="card" data-tags="gov tbl" style="--card-top:var(--accent)">
+    <div class="card-head"><div class="card-flag">🇩🇪</div><div class="tags"><span class="tag tag-gov">GOV</span></div></div>
+    <div class="card-title">GovData.de — Allemagne</div>
+    <div class="card-desc">Portail fédéral incluant les données des 16 Länder. Couvre statistiques, géodonnées, environnement.</div>
+    <div class="links"><a class="lnk" href="https://www.govdata.de/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">govdata.de</span></a></div>
+  </div>
+
+  <div class="card" data-tags="gov tbl" style="--card-top:var(--accent2)">
+    <div class="card-head"><div class="card-flag">🇬🇧</div><div class="tags"><span class="tag tag-gov">GOV</span></div></div>
+    <div class="card-title">Data.gov.uk — Royaume-Uni</div>
+    <div class="card-desc">Open Data national avec données spatiales, environnement, santé, économie. Riche en données SIG.</div>
+    <div class="links"><a class="lnk" href="https://www.data.gov.uk/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">data.gov.uk</span></a></div>
+  </div>
+
+  <div class="card" data-tags="gov tbl" style="--card-top:var(--accent4)">
+    <div class="card-head"><div class="card-flag">🇮🇹</div><div class="tags"><span class="tag tag-gov">GOV</span></div></div>
+    <div class="card-title">Dati.gov.it — Italie</div>
+    <div class="card-desc">Portail officiel, données des régions et administrations centrales. Couvre géographie, économie, PA.</div>
+    <div class="links"><a class="lnk" href="https://www.dati.gov.it/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">dati.gov.it</span></a></div>
+  </div>
+
+  <div class="card" data-tags="gov tbl" style="--card-top:var(--accent3)">
+    <div class="card-head"><div class="card-flag">🇪🇸</div><div class="tags"><span class="tag tag-gov">GOV</span></div></div>
+    <div class="card-title">Datos.gob.es — Espagne</div>
+    <div class="card-desc">Open data espagnol, données des Comunidades Autónomas incluses. Riche en données géographiques régionales.</div>
+    <div class="links"><a class="lnk" href="https://datos.gob.es/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">datos.gob.es</span></a></div>
+  </div>
+
+  <div class="card" data-tags="gov tbl" style="--card-top:var(--accent5)">
+    <div class="card-head"><div class="card-flag">🇧🇪</div><div class="tags"><span class="tag tag-gov">GOV</span></div></div>
+    <div class="card-title">NGI Open Data — Belgique</div>
+    <div class="card-desc">Institut géographique national belge : TOP10V, orthophotos, MNT, plans de ville. Gratuit en open data.</div>
+    <div class="links"><a class="lnk" href="https://www.ngi.be/website/fr/open-data/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">NGI Open Data Belgique</span><span class="lnk-url">ngi.be</span></a></div>
+  </div>
+
+  <div class="card" data-tags="gov tbl" style="--card-top:var(--accent)">
+    <div class="card-head"><div class="card-flag">🇺🇸</div><div class="tags"><span class="tag tag-gov">GOV</span></div></div>
+    <div class="card-title">Data.gov — États-Unis</div>
+    <div class="card-desc">Portail fédéral américain : données géospatiales, climatiques, économiques, santé. Accès à des milliers de datasets.</div>
+    <div class="links"><a class="lnk" href="https://www.data.gov/" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">data.gov</span></a></div>
+  </div>
+
+  <div class="card" data-tags="gov tbl" style="--card-top:var(--accent2)">
+    <div class="card-head"><div class="card-flag">🇨🇦</div><div class="tags"><span class="tag tag-gov">GOV</span></div></div>
+    <div class="card-title">Open.Canada.ca</div>
+    <div class="card-desc">Données ouvertes fédérales canadiennes : géographie, ressources naturelles, statistiques, environnement.</div>
+    <div class="links"><a class="lnk" href="https://open.canada.ca/en/open-data" target="_blank"><span class="lnk-icon">↗</span><span class="lnk-label">open.canada.ca</span></a></div>
+  </div>
+
+</div>
+
+<!-- ====================================================
+     TUTOS FORMATS
+     ==================================================== -->
+<div class="zone-header" id="tutos">
+  <div class="zone-icon">📖</div>
+  <div><div class="zone-title">Guide des formats géospatiaux</div></div>
+  <span class="zone-sub">Ce que c'est · À quoi ça sert · Avantages · Limites</span>
+  <div class="zone-line"></div>
+</div>
+
+<p class="tuto-intro">
+  Chaque format géospatial répond à un besoin précis. Voici une présentation claire de chacun — pour savoir quand utiliser quoi et comment ouvrir ces fichiers dans QGIS ou ArcGIS Pro.
+</p>
+
+<div class="tuto-grid">
+
+  <!-- SHP -->
+  <div class="tuto-card" style="--card-accent:var(--tag-shp)">
+    <div class="tuto-top">
+      <div class="tuto-icon" style="background:rgba(10,240,192,0.1);border:1px solid rgba(10,240,192,0.3)">🗂️</div>
+      <div class="tuto-title-wrap">
+        <div class="tuto-format">Shapefile</div>
+        <div class="tuto-ext">.shp · .dbf · .prj · .shx</div>
+      </div>
+      <span class="tag tag-shp">VECTEUR</span>
+    </div>
+    <div class="tuto-body">
+      <div class="tuto-section">
+        <div class="tuto-label">C'est quoi ?</div>
+        <p class="tuto-text">Format vecteur propriétaire Esri, devenu le standard de facto du SIG depuis les années 1990. Un shapefile = en réalité 4 à 6 fichiers liés (obligatoirement dans le même dossier). Contient des géométries (points, lignes, polygones) + un tableau attributaire.</p>
+      </div>
+      <div class="tuto-section">
+        <div class="tuto-label">À quoi ça sert ?</div>
+        <div class="tuto-use">Limites administratives, réseaux routiers, bâtiments, bassins versants, zones d'aménagement. Pratiquement toutes les sources de données vecteur proposent le SHP.</div>
+      </div>
+      <div class="tuto-section">
+        <div class="tuto-label">Avantages · Limites</div>
+        <div class="tuto-pros">
+          <span class="pro">universel</span><span class="pro">support QGIS/ArcGIS natif</span>
+          <span class="con">noms colonnes 10 car max</span><span class="con">4 fichiers min.</span><span class="con">2 GB max</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GEOPACKAGE -->
+  <div class="tuto-card" style="--card-accent:var(--accent)">
+    <div class="tuto-top">
+      <div class="tuto-icon" style="background:rgba(10,240,192,0.1);border:1px solid rgba(10,240,192,0.3)">📦</div>
+      <div class="tuto-title-wrap">
+        <div class="tuto-format">GeoPackage</div>
+        <div class="tuto-ext">.gpkg</div>
+      </div>
+      <span class="tag tag-shp">VECTEUR</span>
+    </div>
+    <div class="tuto-body">
+      <div class="tuto-section">
+        <div class="tuto-label">C'est quoi ?</div>
+        <p class="tuto-text">Standard OGC (Open Geospatial Consortium) basé sur SQLite. Un seul fichier autonome qui peut contenir plusieurs couches vecteur ET raster, des styles, des métadonnées. Le successeur moderne du Shapefile.</p>
+      </div>
+      <div class="tuto-section">
+        <div class="tuto-label">À quoi ça sert ?</div>
+        <div class="tuto-use">Remplace avantageusement le SHP pour tout projet moderne. Idéal pour partager un projet SIG entier (plusieurs couches) en un seul fichier. Recommandé par QGIS comme format par défaut.</div>
+      </div>
+      <div class="tuto-section">
+        <div class="tuto-label">Avantages · Limites</div>
+        <div class="tuto-pros">
+          <span class="pro">1 seul fichier</span><span class="pro">noms longs</span><span class="pro">multi-couches</span><span class="pro">open source</span>
+          <span class="con">moins répandu que SHP</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GEOJSON -->
+  <div class="tuto-card" style="--card-accent:var(--tag-osm)">
+    <div class="tuto-top">
+      <div class="tuto-icon" style="background:rgba(74,222,128,0.1);border:1px solid rgba(74,222,128,0.3)">{ }</div>
+      <div class="tuto-title-wrap">
+        <div class="tuto-format">GeoJSON</div>
+        <div class="tuto-ext">.geojson · .json</div>
+      </div>
+      <span class="tag tag-osm">WEB</span>
+    </div>
+    <div class="tuto-body">
+      <div class="tuto-section">
+        <div class="tuto-label">C'est quoi ?</div>
+        <p class="tuto-text">Format texte (JSON) pour données vecteur géoréférencées. Lisible à l'œil nu dans un éditeur de texte. Coordonnées en WGS84 (EPSG:4326) uniquement selon le standard.</p>
+      </div>
+      <div class="tuto-section">
+        <div class="tuto-label">À quoi ça sert ?</div>
+        <div class="tuto-use">Échange de données entre applications web et SIG. APIs géospatiales, Leaflet, Mapbox, GitHub affiche les GeoJSON en carte automatiquement. Overpass (OSM) exporte en GeoJSON.</div>
+      </div>
+      <div class="tuto-section">
+        <div class="tuto-label">Avantages · Limites</div>
+        <div class="tuto-pros">
+          <span class="pro">lisible humainement</span><span class="pro">parfait pour le web</span><span class="pro">GitHub render</span>
+          <span class="con">lourd pour grands datasets</span><span class="con">WGS84 uniquement</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KML/KMZ -->
+  <div class="tuto-card" style="--card-accent:#4285f4">
+    <div class="tuto-top">
+      <div class="tuto-icon" style="background:rgba(66,133,244,0.1);border:1px solid rgba(66,133,244,0.3)">🌐</div>
+      <div class="tuto-title-wrap">
+        <div class="tuto-format">KML / KMZ</div>
+        <div class="tuto-ext">.kml · .kmz</div>
+      </div>
+      <span class="tag tag-shp">VECTEUR</span>
+    </div>
+    <div class="tuto-body">
+      <div class="tuto-section">
+        <div class="tuto-label">C'est quoi ?</div>
+        <p class="tuto-text">Format XML développé par Google pour Google Earth. KMZ = KML compressé (ZIP). Supporte styles visuels, icônes, altitude 3D, descriptions HTML enrichies. Standard OGC depuis 2008.</p>
+      </div>
+      <div class="tuto-section">
+        <div class="tuto-label">À quoi ça sert ?</div>
+        <div class="tuto-use">Partage de données avec Google Earth, import depuis GPS, visualisation avec styles personnalisés. Souvent utilisé par les institutions pour diffuser des données facilement lisibles.</div>
+      </div>
+      <div class="tuto-section">
+        <div class="tuto-label">Avantages · Limites</div>
+        <div class="tuto-pros">
+          <span class="pro">Google Earth natif</span><span class="pro">styles intégrés</span>
+          <span class="con">peu pratique en SIG avancé</span><span class="con">WGS84 uniquement</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GEOTIFF -->
+  <div class="tuto-card" style="--card-accent:var(--accent2)">
+    <div class="tuto-top">
+      <div class="tuto-icon" style="background:rgba(255,92,56,0.1);border:1px solid rgba(255,92,56,0.3)">🖼️</div>
+      <div class="tuto-title-wrap">
+        <div class="tuto-format">GeoTIFF</div>
+        <div class="tuto-ext">.tif · .tiff</div>
+      </div>
+      <span class="tag tag-sat">RASTER</span>
+    </div>
+    <div class="tuto-body">
+      <div class="tuto-section">
+        <div class="tuto-label">C'est quoi ?</div>
+        <p class="tuto-text">Image raster au format TIFF avec métadonnées géographiques intégrées (projection, emprise, résolution). Format universel pour MNT, images satellite, résultats de classification. Peut être multi-bandes.</p>
+      </div>
+      <div class="tuto-section">
+        <div class="tuto-label">À quoi ça sert ?</div>
+        <div class="tuto-use">MNT (SRTM, EU-DEM, RGE Alti), imagerie satellite (Sentinel-2, Landsat), résultats d'analyses raster (NDVI, classification occupation des sols). Le GeoTIFF est le raster de référence en SIG.</div>
+      </div>
+      <div class="tuto-section">
+        <div class="tuto-label">Avantages · Limites</div>
+        <div class="tuto-pros">
+          <span class="pro">universel</span><span class="pro">multi-bandes</span><span class="pro">support natif ArcGIS/QGIS</span>
+          <span class="con">peut être très lourd</span><span class="con">utiliser COG pour le web</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LAS / LAZ -->
+  <div class="tuto-card" style="--card-accent:var(--tag-lidar)">
+    <div class="tuto-top">
+      <div class="tuto-icon" style="background:rgba(167,139,250,0.1);border:1px solid rgba(167,139,250,0.3)">📡</div>
+      <div class="tuto-title-wrap">
+        <div class="tuto-format">LAS / LAZ</div>
+        <div class="tuto-ext">.las · .laz · .copc</div>
+      </div>
+      <span class="tag tag-lidar">LiDAR</span>
+    </div>
+    <div class="tuto-body">
+      <div class="tuto-section">
+        <div class="tuto-label">C'est quoi ?</div>
+        <p class="tuto-text">Formats standards pour nuages de points LiDAR (ASPRS). LAS = non compressé, LAZ = LAS compressé (LASzip, ~80% réduction). Chaque point contient X,Y,Z + intensité + classification (sol, bâti, végétation…).</p>
+      </div>
+      <div class="tuto-section">
+        <div class="tuto-label">À quoi ça sert ?</div>
+        <div class="tuto-use">Génération de MNT/MNS, analyse de structure forestière, détection de bâtiments, archéologie (voir sous végétation), modélisation 3D du terrain. Données IGN LiDAR HD en LAZ.</div>
+      </div>
+      <div class="tuto-section">
+        <div class="tuto-label">Avantages · Limites</div>
+        <div class="tuto-pros">
+          <span class="pro">très précis (cm)</span><span class="pro">classification automatique</span><span class="pro">LAZ compressé</span>
+          <span class="con">fichiers énormes</span><span class="con">traitement CPU intensif</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NETCDF -->
+  <div class="tuto-card" style="--card-accent:var(--tag-clim)">
+    <div class="tuto-top">
+      <div class="tuto-icon" style="background:rgba(147,197,253,0.1);border:1px solid rgba(147,197,253,0.3)">🌡️</div>
+      <div class="tuto-title-wrap">
+        <div class="tuto-format">NetCDF / HDF5</div>
+        <div class="tuto-ext">.nc · .nc4 · .h5 · .hdf</div>
+      </div>
+      <span class="tag tag-clim">CLIMAT</span>
+    </div>
+    <div class="tuto-body">
+      <div class="tuto-section">
+        <div class="tuto-label">C'est quoi ?</div>
+        <p class="tuto-text">Format matriciel multidimensionnel pour données scientifiques : latitude × longitude × temps × variables. Utilisé pour données climatiques (ERA5), océanographiques (CMEMS), atmosphériques (Sentinel-5P).</p>
+      </div>
+      <div class="tuto-section">
+        <div class="tuto-label">À quoi ça sert ?</div>
+        <div class="tuto-use">Séries temporelles climatiques (températures 1940→2024), précipitations mensuelles, données vent/humidité. Python (xarray, netCDF4), QGIS supporte nativement, ArcGIS Pro aussi depuis v3.</div>
+      </div>
+      <div class="tuto-section">
+        <div class="tuto-label">Avantages · Limites</div>
+        <div class="tuto-pros">
+          <span class="pro">multi-dimensionnel</span><span class="pro">efficace pour séries temporelles</span>
+          <span class="con">complexe à manipuler</span><span class="con">nécessite Python ou QGIS</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WMS / WFS -->
+  <div class="tuto-card" style="--card-accent:var(--tag-wms)">
+    <div class="tuto-top">
+      <div class="tuto-icon" style="background:rgba(103,232,249,0.1);border:1px solid rgba(103,232,249,0.3)">📡</div>
+      <div class="tuto-title-wrap">
+        <div class="tuto-format">WMS / WFS / WMTS</div>
+        <div class="tuto-ext">flux · URL · OGC</div>
+      </div>
+      <span class="tag tag-wms">FLUX</span>
+    </div>
+    <div class="tuto-body">
+      <div class="tuto-section">
+        <div class="tuto-label">C'est quoi ?</div>
+        <p class="tuto-text">Standards OGC pour accès aux données géospatiales en ligne sans téléchargement. WMS = flux d'images raster (visualisation), WFS = flux de données vecteur (téléchargeable), WMTS = tuiles raster pré-calculées (rapide).</p>
+      </div>
+      <div class="tuto-section">
+        <div class="tuto-label">À quoi ça sert ?</div>
+        <div class="tuto-use">Intégrer des fonds de carte (Géoportail IGN, BRGM géologie) directement dans ArcGIS Pro ou QGIS. "Ajouter une connexion WMS" → coller l'URL → données disponibles sans téléchargement.</div>
+      </div>
+      <div class="tuto-section">
+        <div class="tuto-label">Avantages · Limites</div>
+        <div class="tuto-pros">
+          <span class="pro">pas de téléchargement</span><span class="pro">toujours à jour</span>
+          <span class="con">nécessite connexion internet</span><span class="con">pas d'analyse locale</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SAR / GRD -->
+  <div class="tuto-card" style="--card-accent:var(--tag-sar)">
+    <div class="tuto-top">
+      <div class="tuto-icon" style="background:rgba(244,114,182,0.1);border:1px solid rgba(244,114,182,0.3)">📻</div>
+      <div class="tuto-title-wrap">
+        <div class="tuto-format">SAR — Données Radar</div>
+        <div class="tuto-ext">.SAFE · .dim · GRD · SLC</div>
+      </div>
+      <span class="tag tag-sar">SAR</span>
+    </div>
+    <div class="tuto-body">
+      <div class="tuto-section">
+        <div class="tuto-label">C'est quoi ?</div>
+        <p class="tuto-text">Synthetic Aperture Radar : images radar satellitaires actives (émet et reçoit son propre signal). Pénètre les nuages et fonctionne de nuit. Format Sentinel-1 : dossier .SAFE contenant des GeoTIFF + XML. GRD = détection, SLC = interférométrie.</p>
+      </div>
+      <div class="tuto-section">
+        <div class="tuto-label">À quoi ça sert ?</div>
+        <div class="tuto-use">Détection d'inondations tout-temps, suivi déformation de sol (InSAR), détection changements (construction, déforestation), surveillance maritime. Traitement avec SNAP (ESA, gratuit).</div>
+      </div>
+      <div class="tuto-section">
+        <div class="tuto-label">Avantages · Limites</div>
+        <div class="tuto-pros">
+          <span class="pro">tout-temps / nuit</span><span class="pro">pénètre nuages</span><span class="pro">déformation cm</span>
+          <span class="con">traitement complexe</span><span class="con">interprétation spécialisée</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PBF / OSM -->
+  <div class="tuto-card" style="--card-accent:var(--tag-osm)">
+    <div class="tuto-top">
+      <div class="tuto-icon" style="background:rgba(74,222,128,0.1);border:1px solid rgba(74,222,128,0.3)">🗺️</div>
+      <div class="tuto-title-wrap">
+        <div class="tuto-format">PBF / OSM</div>
+        <div class="tuto-ext">.pbf · .osm · .osm.gz</div>
+      </div>
+      <span class="tag tag-osm">OSM</span>
+    </div>
+    <div class="tuto-body">
+      <div class="tuto-section">
+        <div class="tuto-label">C'est quoi ?</div>
+        <p class="tuto-text">Format natif d'OpenStreetMap. PBF (Protocol Buffer Format) = version binaire compressée, très efficace pour de grands territoires. Contient nœuds, chemins, relations avec tous les attributs (tags) OSM.</p>
+      </div>
+      <div class="tuto-section">
+        <div class="tuto-label">À quoi ça sert ?</div>
+        <div class="tuto-use">Import de données OSM massives. Convertir en SHP ou GeoPackage via ogr2ogr (GDAL), QGIS QuickOSM, ou osmconvert. Geofabrik distribue les extraits pays en PBF.</div>
+      </div>
+      <div class="tuto-section">
+        <div class="tuto-label">Avantages · Limites</div>
+        <div class="tuto-pros">
+          <span class="pro">très compact</span><span class="pro">données OSM complètes</span>
+          <span class="con">besoin de conversion</span><span class="con">non lisible directement dans SIG</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CSV / TSV -->
+  <div class="tuto-card" style="--card-accent:var(--tag-tbl)">
+    <div class="tuto-top">
+      <div class="tuto-icon" style="background:rgba(251,146,60,0.1);border:1px solid rgba(251,146,60,0.3)">📊</div>
+      <div class="tuto-title-wrap">
+        <div class="tuto-format">CSV / Tabulaire géoréférencé</div>
+        <div class="tuto-ext">.csv · .tsv · .xlsx</div>
+      </div>
+      <span class="tag tag-tbl">TABLEAU</span>
+    </div>
+    <div class="tuto-body">
+      <div class="tuto-section">
+        <div class="tuto-label">C'est quoi ?</div>
+        <p class="tuto-text">Fichier texte délimité contenant des données tabulaires. Peut être géoréférencé si colonnes latitude/longitude présentes, ou joint à une couche vecteur via un identifiant commun (code commune, code pays ISO...).</p>
+      </div>
+      <div class="tuto-section">
+        <div class="tuto-label">À quoi ça sert ?</div>
+        <div class="tuto-use">Données INSEE (population par commune), ACLED (conflits géolocalisés), données AIS (lat/lon navires), statistiques Eurostat. Dans QGIS : "Ajouter une couche texte délimitée" → choisir X,Y → carte directe.</div>
+      </div>
+      <div class="tuto-section">
+        <div class="tuto-label">Avantages · Limites</div>
+        <div class="tuto-pros">
+          <span class="pro">universel</span><span class="pro">éditable tableur</span><span class="pro">jointure facile</span>
+          <span class="con">pas de géométrie native</span><span class="con">risque encodage</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FileGDB / GPKG -->
+  <div class="tuto-card" style="--card-accent:var(--accent4)">
+    <div class="tuto-top">
+      <div class="tuto-icon" style="background:rgba(167,139,250,0.1);border:1px solid rgba(167,139,250,0.3)">🗃️</div>
+      <div class="tuto-title-wrap">
+        <div class="tuto-format">File Geodatabase</div>
+        <div class="tuto-ext">.gdb (dossier)</div>
+      </div>
+      <span class="tag tag-shp">VECTEUR</span>
+    </div>
+    <div class="tuto-body">
+      <div class="tuto-section">
+        <div class="tuto-label">C'est quoi ?</div>
+        <p class="tuto-text">Format base de données géospatiales Esri (propriétaire). Dossier contenant plusieurs couches vecteur/raster, topologies, relations, domaines de valeurs. Très utilisé dans l'écosystème ArcGIS Pro.</p>
+      </div>
+      <div class="tuto-section">
+        <div class="tuto-label">À quoi ça sert ?</div>
+        <div class="tuto-use">Projets ArcGIS Pro complexes, données IGN distribuées en FileGDB. QGIS peut lire les FileGDB via le driver GDAL OpenFileGDB (gratuit) ou le driver ESRI (nécessite installation). Préférer GeoPackage pour l'interopérabilité.</div>
+      </div>
+      <div class="tuto-section">
+        <div class="tuto-label">Avantages · Limites</div>
+        <div class="tuto-pros">
+          <span class="pro">multi-couches</span><span class="pro">performances ArcGIS</span><span class="pro">topologie</span>
+          <span class="con">propriétaire Esri</span><span class="con">QGIS lecture seule</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ECW / JPEG2000 -->
+  <div class="tuto-card" style="--card-accent:var(--accent2)">
+    <div class="tuto-top">
+      <div class="tuto-icon" style="background:rgba(255,92,56,0.1);border:1px solid rgba(255,92,56,0.3)">🗜️</div>
+      <div class="tuto-title-wrap">
+        <div class="tuto-format">ECW / JPEG2000</div>
+        <div class="tuto-ext">.ecw · .jp2</div>
+      </div>
+      <span class="tag tag-sat">RASTER</span>
+    </div>
+    <div class="tuto-body">
+      <div class="tuto-section">
+        <div class="tuto-label">C'est quoi ?</div>
+        <p class="tuto-text">Formats raster compressés avec perte pour orthophotos haute résolution. ECW (Er Mapper Compressed Wavelet) : propriétaire, très utilisé pour orthophotos nationales (ex. SWISSIMAGE). JPEG2000 : standard ouvert ISO, utilisé par Sentinel-2 .SAFE.</p>
+      </div>
+      <div class="tuto-section">
+        <div class="tuto-label">À quoi ça sert ?</div>
+        <div class="tuto-use">Orthophotos aériennes haute résolution en format compact. QGIS lit JPEG2000 nativement. ECW nécessite plugin ou licence ERDAS dans ArcGIS. Sentinel-2 distribué en JPEG2000 dans les archives .SAFE.</div>
+      </div>
+      <div class="tuto-section">
+        <div class="tuto-label">Avantages · Limites</div>
+        <div class="tuto-pros">
+          <span class="pro">très compressé</span><span class="pro">bon rendu visuel</span>
+          <span class="con">ECW propriétaire</span><span class="con">compression avec perte</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DXF / DWG -->
+  <div class="tuto-card" style="--card-accent:#e8c04a">
+    <div class="tuto-top">
+      <div class="tuto-icon" style="background:rgba(232,192,74,0.1);border:1px solid rgba(232,192,74,0.3)">📐</div>
+      <div class="tuto-title-wrap">
+        <div class="tuto-format">DXF / DWG</div>
+        <div class="tuto-ext">.dxf · .dwg</div>
+      </div>
+      <span class="tag tag-shp">CAO→SIG</span>
+    </div>
+    <div class="tuto-body">
+      <div class="tuto-section">
+        <div class="tuto-label">C'est quoi ?</div>
+        <p class="tuto-text">Formats AutoCAD (CAO/DAO). DXF = format ouvert d'échange. DWG = propriétaire Autodesk. Souvent produits par géomètres-experts, architectes, urbanistes. Pas de système de projection native → attention à la géolocalisation.</p>
+      </div>
+      <div class="tuto-section">
+        <div class="tuto-label">À quoi ça sert ?</div>
+        <div class="tuto-use">Plans cadastraux, relevés topographiques terrain, plans d'architecte, projets d'infrastructure. QGIS importe DXF nativement. ArcGIS Pro lit DXF/DWG avec les outils de conversion CAD to Geodatabase.</div>
+      </div>
+      <div class="tuto-section">
+        <div class="tuto-label">Avantages · Limites</div>
+        <div class="tuto-pros">
+          <span class="pro">précision CAO</span><span class="pro">plans détaillés</span>
+          <span class="con">pas de CRS natif</span><span class="con">conversion nécessaire</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COG -->
+  <div class="tuto-card" style="--card-accent:var(--accent3)">
+    <div class="tuto-top">
+      <div class="tuto-icon" style="background:rgba(240,195,10,0.1);border:1px solid rgba(240,195,10,0.3)">☁️</div>
+      <div class="tuto-title-wrap">
+        <div class="tuto-format">Cloud-Optimized GeoTIFF</div>
+        <div class="tuto-ext">.tif (COG)</div>
+      </div>
+      <span class="tag tag-sat">CLOUD</span>
+    </div>
+    <div class="tuto-body">
+      <div class="tuto-section">
+        <div class="tuto-label">C'est quoi ?</div>
+        <p class="tuto-text">GeoTIFF organisé pour permettre l'accès partiel via HTTP (Range Requests). On peut lire une portion d'un fichier hébergé sur le cloud sans le télécharger entièrement. Standard émergent du cloud géospatial.</p>
+      </div>
+      <div class="tuto-section">
+        <div class="tuto-label">À quoi ça sert ?</div>
+        <div class="tuto-use">Afficher une zone d'intérêt depuis un énorme GeoTIFF distant (ex. Landsat sur AWS S3) sans télécharger les centaines de Go. QGIS, GDAL, GEE supportent COG nativement. L'avenir du raster géospatial.</div>
+      </div>
+      <div class="tuto-section">
+        <div class="tuto-label">Avantages · Limites</div>
+        <div class="tuto-pros">
+          <span class="pro">streaming partiel</span><span class="pro">compatible cloud</span><span class="pro">GDAL natif</span>
+          <span class="con">nécessite serveur HTTP range</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GPX -->
+  <div class="tuto-card" style="--card-accent:#22c55e">
+    <div class="tuto-top">
+      <div class="tuto-icon" style="background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3)">🧭</div>
+      <div class="tuto-title-wrap">
+        <div class="tuto-format">GPX</div>
+        <div class="tuto-ext">.gpx</div>
+      </div>
+      <span class="tag tag-shp">GPS</span>
+    </div>
+    <div class="tuto-body">
+      <div class="tuto-section">
+        <div class="tuto-label">C'est quoi ?</div>
+        <p class="tuto-text">GPS Exchange Format — format XML pour données GPS : waypoints, routes, traces (tracks). Standard universel pour échange entre appareils GPS, applications mobiles (Garmin, Strava, Komoot, BANO).</p>
+      </div>
+      <div class="tuto-section">
+        <div class="tuto-label">À quoi ça sert ?</div>
+        <div class="tuto-use">Import de relevés terrain GPS dans QGIS ou ArcGIS Pro, traces de randonnée, campagnes de collecte terrain. QGIS ouvre GPX en un clic → choisir waypoints, routes ou tracks selon le besoin.</div>
+      </div>
+      <div class="tuto-section">
+        <div class="tuto-label">Avantages · Limites</div>
+        <div class="tuto-pros">
+          <span class="pro">universel GPS</span><span class="pro">terrain facile</span>
+          <span class="con">WGS84 uniquement</span><span class="con">pas d'attributs complexes</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end tuto-grid -->
+
+</main>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">[GeoBase]</div>
+  <div class="footer-text">
+    Sources : IGN, Copernicus, USGS, Eurostat, Geofabrik, OSM, GADM, NASA, BRGM, HDX, WorldBank — Compilé pour la recherche en géomatique & GEOINT ·
+    <a href="https://bismuthbenjamin.github.io" target="_blank">bismuthbenjamin.github.io</a>
+  </div>
+</footer>
+
+<script>
+// FILTER
+function filterCards(type, btn) {
+  document.querySelectorAll('.fbtn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.card').forEach(card => {
+    if (type === 'all') {
+      card.classList.remove('hidden');
+    } else {
+      const tags = card.dataset.tags || '';
+      card.classList.toggle('hidden', !tags.split(' ').includes(type));
+    }
+  });
+}
+
+// SEARCH
+function doSearch() {
+  const q = document.getElementById('searchInput').value.toLowerCase().trim();
+  if (!q) {
+    document.querySelectorAll('.fbtn')[0].click();
+    return;
+  }
+  document.querySelectorAll('.fbtn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.card').forEach(card => {
+    const text = card.innerText.toLowerCase();
+    card.classList.toggle('hidden', !text.includes(q));
+  });
+}
+
+document.getElementById('searchInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') doSearch();
+});
+
+document.getElementById('searchInput').addEventListener('input', e => {
+  if (e.target.value === '') {
+    document.querySelectorAll('.fbtn')[0].click();
+  }
+});
+
+// STAGGER ANIMATION
+document.querySelectorAll('.card, .tuto-card').forEach((card, i) => {
+  card.style.animationDelay = `${Math.min(i * 0.03, 0.6)}s`;
+});
+
+// BACK TO TOP
+const btt = document.getElementById('btt');
+window.addEventListener('scroll', () => {
+  btt.classList.toggle('visible', window.scrollY > 400);
+});
+</script>
+
+</body>
+</html>
